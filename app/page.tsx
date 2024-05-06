@@ -80,7 +80,7 @@ export default function Home() {
         <ContactLink
           iconSrc='/icon-substack.svg'
           iconAlt='Substack icon'
-          label="substack"
+          label="blog"
           linkHref="https://substack.com/@oqugarden"
           linkText="@oqugarden"
         />
