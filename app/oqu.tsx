@@ -21,36 +21,21 @@ export function Oqu() {
   React.useEffect(() => {
     let frame = -1;
     const timerId = setInterval(() => {
-      frame = (frame + 1) % 400;
+      frame = (frame + 1) % 4000;
 
       // Don't do anything first 4s.
-      if (frame < 4) { return; }
+      if (frame < 3) { return; }
 
-      // Do changes 50% of times
-      if (!pickRandom([true, false])) { return; }
-
-      // Transfer widths around
-      {
-        const widths = [state.oWidth, state.qWidth, state.uWidth];
-        const extras: number[] = [];
-        [state.oWidth, state.qWidth, state.uWidth].forEach((w, i) => {
-          if (w > 0) { extras.push(i); }
-          if (w > 1) { extras.push(i); }
-        });
-
-        const iterations = pickRandom([1, 2, 3])!;
-        for (let i = 0; i < iterations; i += 1) {
-          const from = pickRandom(extras)!;
-
-          const directions = []
-          if (from > 0 && widths[from - 1] < 2) { directions.push(-1); }
-          if (from < 2 && widths[from + 1] < 2) { directions.push(1); }
-          const direction = pickRandom(directions);
-
-          if (direction !== null) {
-            widths[from] -= 1;
-            widths[from + direction] += 1;
-          }
+      // Transfer widths around.
+      // 50% of times, but 100% on the 4s mark.
+      if (!pickRandom([true, frame === 3])) {
+        const widths = [0, 0, 0];
+        for (let _ of Array(3)) {
+          const slots: number[] = []
+          widths.forEach((w, i) => {
+            if (w < 2) { slots.push(i); }
+          });
+          widths[pickRandom(slots)!] += 1;
         }
 
         setState(s => ({
