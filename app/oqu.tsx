@@ -14,7 +14,7 @@ type OquState = {
 export function Oqu() {
   const [state, setState] = React.useState<OquState>({
     oWidth: 1, //
-    qWidth: 1, // 0 = 36px, 1 = 48px, 2 = 60px
+    qWidth: 1, // 0 = 36px, 1 = 48px, 2 = 60px, 3 = 72px
     uWidth: 1, //
   });
 
@@ -31,11 +31,7 @@ export function Oqu() {
       if (!pickRandom([true, frame === 3])) {
         const widths = [0, 0, 0];
         for (let _ of Array(3)) {
-          const slots: number[] = []
-          widths.forEach((w, i) => {
-            if (w < 2) { slots.push(i); }
-          });
-          widths[pickRandom(slots)!] += 1;
+          widths[pickRandom([0, 1, 2])!] += 1;
         }
 
         setState(s => ({
