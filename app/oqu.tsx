@@ -9,6 +9,9 @@ type OquState = {
   oWidth: number,
   qWidth: number,
   uWidth: number,
+  oHeight: number,
+  qHeight: number,
+  uHeight: number,
 };
 
 export function Oqu() {
@@ -16,6 +19,9 @@ export function Oqu() {
     oWidth: 1, //
     qWidth: 1, // 0 = 36px, 1 = 48px, 2 = 60px, 3 = 72px
     uWidth: 1, //
+    oHeight: 2, //
+    qHeight: 1, // 0 = 36px, 1 = 48px, 2 = 60px
+    uHeight: 2, //
   });
 
   React.useEffect(() => {
@@ -27,7 +33,7 @@ export function Oqu() {
       if (frame < 3) { return; }
 
       // Transfer widths around.
-      // 50% of times, but 100% on the 4s mark.
+      // 50% of frames, but 100% on the 4s mark.
       if (pickRandom(frame === 3 ? [true] : [true, false])) {
         const widths = [0, 0, 0];
         for (let _ of Array(3)) {
@@ -40,6 +46,23 @@ export function Oqu() {
           qWidth: widths[1],
           uWidth: widths[2],
         }))
+      }
+
+      // Change one height at a time.
+      // 25% of frames.
+      if (pickRandom([true, false, false, false])) {
+        const newHeight = pickRandom([0, 1, 2])!;
+        switch (pickRandom(['o', 'q', 'u'])) {
+          case 'o':
+            setState(s => ({ ...s, oHeight: newHeight }));
+            break;
+          case 'q':
+            setState(s => ({ ...s, qHeight: newHeight }));
+            break;
+          case 'u':
+            setState(s => ({ ...s, uHeight: newHeight }));
+            break;
+        }
       }
     }, 1000);
 
@@ -55,10 +78,12 @@ export function Oqu() {
   } = React.useMemo(() => {
     const gap = 6;
 
+    const oHeight = 36 + state.oHeight * 12;
     const oStyle = {
       left: 0,
+      top: Math.round((60 - oHeight) * 0.5),
       width: 36 + state.oWidth * 12,
-      height: 60,
+      height: oHeight,
       borderRadius: 24,
       borderWidth: 6,
     };
@@ -66,13 +91,14 @@ export function Oqu() {
     const qLeft = oStyle.left + oStyle.width + gap;
     const qStyle = {
       left: qLeft,
+      top: 0,
       width: 36 + state.qWidth * 12,
-      height: 48,
+      height: 36 + state.qHeight * 12,
       borderRadius: 24,
       borderWidth: 6,
     };
 
-    const qStickHeight = 60 - Math.round(qStyle.height * 0.5);
+    const qStickHeight = Math.round(60 - qStyle.height * 0.5);
     const qStickStyle = {
       left: qLeft + qStyle.width - 6,
       top: 60 - qStickHeight,
@@ -81,10 +107,12 @@ export function Oqu() {
     };
 
     const uLeft = qStyle.left + qStyle.width + gap;
+    const uHeight = 36 + state.uHeight * 12;
     const uStyle = {
       left: uLeft,
+      top: Math.round((60 - uHeight) * 0.5),
       width: 36 + state.uWidth * 12,
-      height: 60,
+      height: uHeight,
       borderRadius: '0 0 24px 24px',
       borderWidth: '0 6px 6px 6px',
     }
