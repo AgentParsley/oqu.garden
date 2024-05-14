@@ -19,7 +19,7 @@ export function Oqu() {
   });
 
   React.useEffect(() => {
-    let frame = -1;
+    let frame = 0;
     const timerId = setInterval(() => {
       frame = (frame + 1) % 4000;
 
@@ -28,7 +28,7 @@ export function Oqu() {
 
       // Transfer widths around.
       // 50% of times, but 100% on the 4s mark.
-      if (!pickRandom([true, frame === 3])) {
+      if (pickRandom(frame === 3 ? [true] : [true, false])) {
         const widths = [0, 0, 0];
         for (let _ of Array(3)) {
           widths[pickRandom([0, 1, 2])!] += 1;
@@ -54,11 +54,6 @@ export function Oqu() {
     uStyle,
   } = React.useMemo(() => {
     const gap = 6;
-
-    const containerStyle = {
-      width: state.oWidth + gap + state.qWidth + gap + state.uWidth,
-      height: 60,
-    };
 
     const oStyle = {
       left: 0,
@@ -93,6 +88,11 @@ export function Oqu() {
       borderRadius: '0 0 24px 24px',
       borderWidth: '0 6px 6px 6px',
     }
+
+    const containerStyle = {
+      width: uStyle.left + uStyle.width,
+      height: 60,
+    };
 
     return {
       containerStyle,
