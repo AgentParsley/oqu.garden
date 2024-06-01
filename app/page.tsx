@@ -67,8 +67,8 @@ export default function Home() {
           iconSrc='/icon-mail.svg'
           iconAlt='email icon'
           label="email"
-          linkHref="mailto:oqu@oqu.garden"
-          linkText="oqu@oqu.garden"
+          linkHref="mailto:dmytro.taran@hey.com"
+          linkText="dmytro.taran@hey.com"
         />
         <ContactLink
           iconSrc='/icon-linkedin.svg'
@@ -81,8 +81,8 @@ export default function Home() {
           iconSrc='/icon-substack.svg'
           iconAlt='Substack icon'
           label="blog"
-          linkHref="https://substack.com/@oqugarden"
-          linkText="@oqugarden"
+          linkHref="https://oqugarden.substack.com"
+          linkText="oqugarden"
         />
       </div>
     </main>
