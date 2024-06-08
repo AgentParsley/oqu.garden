@@ -1,7 +1,7 @@
 import * as React from 'react';
 import Image from 'next/image';
 
-import { Oqu } from './oqu';
+import { Oqu } from './ui/oqu';
 
 function SemiBold(props: { children: React.ReactNode }) {
   return <b className='font-semibold'>{props.children}</b>;
