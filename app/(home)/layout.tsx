@@ -1,7 +1,6 @@
 import "@/app/globals.css";
 import type { Metadata } from "next";
 import { Raleway } from "next/font/google";
-import "./layout.css";
 
 const raleway = Raleway({
   subsets: ["latin"],
@@ -18,7 +17,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={raleway.className}>
-      <body className="text-base text-slate-700">{children}</body>
+      <body className="bg-teal-100 text-base text-slate-700">{children}</body>
     </html>
   );
 }
