@@ -60,7 +60,7 @@ export default function Home() {
         Hello! My name is <SemiBold>Dmytro Taran.</SemiBold> I&nbsp;go by <SemiBold>oqu</SemiBold> online, so that you don’t have to spell my name.
       </p>
       <p className='mt-4'>
-        I&nbsp;am a&nbsp;product software engineer. I&nbsp;currently work at&nbsp;a&nbsp;small startup and previously worked at&nbsp;<Link href="https://figma.com">Figma</Link>, <Link href="https://stripe.com">Stripe</Link>, and <Link href="https://aws.amazon.com">AWS</Link>. I&nbsp;aspire to provide people with the tools that propel them towards their goals.
+        I&nbsp;am a&nbsp;product software engineer. I&nbsp;currently work at&nbsp;<Link href="https://figma.com">Figma</Link> and previously worked at&nbsp;<Link href="https://stripe.com">Stripe</Link> and <Link href="https://aws.amazon.com">AWS</Link>. I&nbsp;aspire to provide people with the tools that propel them towards their goals.
       </p>
       <div className='mt-12 flex flex-col gap-4'>
         <ContactLink
