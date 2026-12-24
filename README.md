@@ -1,9 +1,7 @@
 # oqu.garden
 
-Personal website: a single static page built with Next.js and Tailwind CSS.
+Personal website. Plain HTML, CSS and JS, no build step; Vercel serves the files as they are.
 
-```bash
-npm install
-npm run dev    # http://localhost:3000
-npm run build
-```
+Preview locally with `npx serve`, or open `index.html`.
+
+New pages go in their own folder (`thing/index.html` → `/thing`) and can reuse the variables in `/style.css`.

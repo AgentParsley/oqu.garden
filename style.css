@@ -1,0 +1,71 @@
+:root {
+  --bg: #ccfbf1;
+  --text: #334155;
+  --brand: #10b981; /* same green as img/logo-garden.svg */
+  --link: #059669;
+  --link-hover: #047857;
+  --link-active: #065f46;
+  --font: Raleway, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--font);
+}
+
+main {
+  min-width: 384px;
+  max-width: 512px;
+  margin: 0 auto;
+  padding: 96px 48px;
+}
+
+@media (min-width: 640px) {
+  main { padding-top: 144px; }
+}
+
+img { display: block; }
+b { font-weight: 600; }
+p { margin-top: 16px; }
+
+a { color: var(--link); transition: color 0.2s ease-in; }
+a:hover { color: var(--link-hover); }
+a:active { color: var(--link-active); }
+
+.garden { margin: 32px 0 48px; }
+
+.contacts { display: grid; gap: 16px; margin-top: 48px; }
+.contacts div { display: flex; align-items: center; }
+.contacts img { margin-right: 6px; }
+
+/* Animated "oqu" logo. oqu.js changes --w and --h of each letter. */
+.oqu { display: flex; align-items: center; gap: 6px; height: 60px; }
+
+.oqu div {
+  --w: 48px;
+  --h: 60px;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  border: 6px solid var(--brand);
+  border-radius: 24px;
+}
+
+.oqu .q { --h: 48px; position: relative; align-self: flex-start; }
+.oqu .u { border-top: 0; border-radius: 0 0 24px 24px; }
+
+/* The stick of the q: from the middle of the bowl down to the baseline. */
+.oqu .q::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: calc(var(--h) / 2 - 6px);
+  width: 6px;
+  height: calc(60px - var(--h) / 2);
+  background: var(--brand);
+}
+
+.oqu div, .oqu .q::after { transition: all 1s ease-in-out; }
