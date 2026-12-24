@@ -1,1 +1,11 @@
 @import "tailwindcss";
+
+/* Brand colors; emerald-500 matches public/logo-garden.svg. */
+@theme {
+  --color-teal-100: #ccfbf1;
+  --color-slate-700: #334155;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+}
