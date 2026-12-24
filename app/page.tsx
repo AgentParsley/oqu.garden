@@ -1,7 +1,6 @@
-import * as React from 'react';
 import Image from 'next/image';
 
-import { Oqu } from './ui/oqu';
+import { Oqu } from './oqu';
 
 function SemiBold(props: { children: React.ReactNode }) {
   return <b className='font-semibold'>{props.children}</b>;
@@ -36,7 +35,7 @@ function ContactLink(props: {
         className='mr-1.5'
         width={20}
         height={20}
-        priority
+        preload
       />
       <span>{props.label}:&nbsp;</span>
       <Link href={props.linkHref}>{props.linkText}</Link>
@@ -54,7 +53,7 @@ export default function Home() {
         className="mt-8"
         width={254}
         height={50}
-        priority
+        preload
       />
       <p className='mt-12'>
         Hello! My name is <SemiBold>Dmytro Taran.</SemiBold> I&nbsp;go by <SemiBold>oqu</SemiBold> online, so that you don’t have to spell my name.
