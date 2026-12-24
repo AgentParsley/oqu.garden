@@ -11,7 +11,7 @@ export const palette = {
   pollen: '#a9aacf',
   cloudLight: '#c0cae5',
   cloudShade: '#b7c0da',
-  deep: '#0000000e',      // dark cloud reflections and sunken things: a veil over the ocean
+  deep: '#0000000e',      // dark cloud reflections: a veil over the ocean
 };
 
 // Mutable at runtime: change it, call marble.invalidate(), and shadows follow.
@@ -42,5 +42,6 @@ export const sizes = {
   engraving: 0.125,
   tab: 1,            // little square buttresses around fountains
   stud: 0.25,
+  studSpacing: 2,    // dots in the grass sit on even coordinates
   borderInset: 1,    // engraved line running around an island
 };

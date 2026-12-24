@@ -84,6 +84,24 @@ export function triangulate(points) {
   return [...triangles, ...rest];
 }
 
+export function contains(points, [x, y]) {
+  let inside = false;
+  points.forEach(([ax, ay], i) => {
+    const [bx, by] = points[(i + 1) % points.length];
+    if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) inside = !inside;
+  });
+  return inside;
+}
+
+/** Whether two convex polygons share any area. Touching does not count. */
+export function overlap(a, b) {
+  return [...edges(a), ...edges(b)].every(([p, q]) => {
+    const across = ([x, y]) => (x - p[0]) * (q[1] - p[1]) - (y - p[1]) * (q[0] - p[0]);
+    const da = a.map(across), db = b.map(across);
+    return Math.max(...da) > Math.min(...db) + 1e-6 && Math.max(...db) > Math.min(...da) + 1e-6;
+  });
+}
+
 export const edges = points => points.map((p, i) => [p, points[(i + 1) % points.length]]);
 
 /**

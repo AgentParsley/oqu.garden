@@ -64,7 +64,8 @@ structure just works, and edges stay sharp at any zoom. Chosen over Canvas 2D be
 shadows to surfaces of different heights is awkward there and slow to animate, and over shadow
 maps because those blur or shimmer.
 
-Known limit: walls have no underside. Something floating shades as if it reached the ocean.
+Everything stands on the ground: walls have no underside, so nothing floats and no light passes
+under a bridge. A deliberate simplification.
 
 **Coplanar surfaces**: whatever comes later in the data lies on top.
 
@@ -75,7 +76,8 @@ shadows. The whole sky is one repeating tile (`TILE` in `generators/clouds.js`) 
 
 **Nodes**: every feature is a node named by its path of ids, such as
 `sanctuary/fountain-great`. Set `lift` and `shift` to move one without rebuilding. To animate,
-add a function to `marble.animators`. With only the wind blowing, it draws at 30 frames a second.
+change them and call `marble.invalidate()` every frame. With only the wind blowing, it draws at
+30 frames a second.
 In the browser console:
 
 ```js
@@ -84,13 +86,11 @@ marble.light.angle = 60;
 marble.invalidate();
 ```
 
-`/marble/?alive` turns the light and moves the structures, to demonstrate this.
-
 ## Authoring
 
 A feature is `{ type, id, at, z, ... , features }`. `at` is relative to its parent; children of
 an island stand on its surface. The types (`island`, `grass`, `engraving`, `basin`,
-`fragments`, `pebbles`, `flowers`, `cloud`, `clouds`, `sunken`) are documented where they are
+`fragments`, `pebbles`, `flowers`, `cloud`, `clouds`) are documented where they are
 defined, in `engine/features.js`.
 
 - A new island is one more `island` in `features`; the renderer needs no changes.
@@ -116,15 +116,26 @@ view to `shots` in the tool when working on a new place. The main device is an i
 
 ## State and next steps
 
-Done: engine, Sanctuary, panning and zooming. No simulation or interaction with the world yet.
+Done: engine, Sanctuary, drifting clouds, pan and zoom. No simulation or interaction with the world yet.
 
 Promising next:
 1. Water: fill levels per basin, overflow downhill, spill into the ocean.
 2. Touch: find the node under a finger; the first fountain that answers.
 3. Grass that grows outwards from water, later (`fillLattice` is ready for it).
-4. Generative architecture: blocky and rule-based, not random. A grid of heights is the likely
-   format, with several spans per cell so layers can overlap, such as aqueducts crossing over
-   courtyards. Shadows will need walls with an underside first (see the known limit above).
+4. Generative architecture, designed together with the owner (see the decisions below).
+5. Islands expanding towards neighbouring ones.
 
-Decided: grass stays authored for now. The original's channels and its small framed garden beds
-were left out on purpose.
+## Decisions so far
+
+- No decorative water lines. The original's thin channels were removed on purpose.
+- No thin framed rectangles as structures; walls should have some body.
+- Grass is authored for now, not grown. Its dots are automatic: one on every even coordinate,
+  the original game's grid, but only where a whole dot shows.
+- Clouds are reflections, so they pass under islands. They drift right for now.
+- Everything stands on the ground (see Shadows). Good enough until something needs to float.
+- Generated structures should be blocky and rule-based, never plainly random.
+- The east meadow is empty on purpose. A generated courtyard with an aqueduct was tried there
+  and dropped: design what goes there together with the owner. What worked technically was a
+  grid of 1/8 unit cells, each with one height and a material, where water is a material whose
+  height is its level, so leaks can be checked for.
+- Islands may later grow towards neighbouring ones. Not yet.

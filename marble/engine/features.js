@@ -4,7 +4,7 @@
 //   build(scene, feature, origin)   origin: { at: [x, y], z, id }
 
 import {
-  area, frame, inset, square, stroke, translate, triangulate, wound,
+  area, contains, frame, inset, square, stroke, translate, triangulate, wound,
 } from './geometry.js';
 import { heights, palette, sizes } from './style.js';
 import { puff, scatter } from '../generators/clouds.js';
@@ -75,8 +75,6 @@ const builders = {
   /** Flat meadow. outline follows the screen lattice, so edges run in 8 directions. */
   grass(scene, f, { at, z }) {
     scene.surface('ground', triangulate(translate(f.outline, at)), z, 'grass');
-    list(f.studs).forEach(p =>
-      scene.surface('ground', triangulate(translate(square(p, sizes.stud), at)), z, 'grassMark'));
   },
 
   /**
@@ -142,15 +140,39 @@ const builders = {
   clouds(scene, f) {
     scatter(f).forEach(cloud => builders.cloud(scene, cloud));
   },
-
-  /** Something large and square under the water. */
-  sunken(scene, f, { at }) {
-    scene.surface('ocean', triangulate(translate(square([0, 0], f.size), at)), 0, 'deep');
-  },
 };
 
+/**
+ * Dots on every crossing of a coarse grid, wherever a whole one fits: entirely on
+ * the grass and clear of every structure.
+ */
+function studs(scene, outline, z) {
+  const step = sizes.studSpacing;
+  const range = axis => {
+    const values = outline.map(p => p[axis]);
+    const first = Math.ceil(Math.min(...values) / step), last = Math.floor(Math.max(...values) / step);
+    return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step);
+  };
+  for (const x of range(0)) {
+    for (const y of range(1)) {
+      const dot = square([x, y], sizes.stud);
+      const margin = square([x, y], sizes.stud * 2); // Touching looks like covering.
+      if (dot.every(corner => contains(outline, corner)) && !scene.covers(margin)) {
+        scene.surface('ground', triangulate(dot), z, 'grassMark');
+      }
+    }
+  }
+}
+
+/** Builds the whole world. Grass gets its dots last, once every structure is known. */
+export function buildWorld(scene, features) {
+  const meadows = [];
+  features.forEach(feature => build(scene, feature, { at: [0, 0], z: 0, id: '' }, meadows));
+  for (const { id, outline, z } of meadows) scene.node(`${id}/studs`, () => studs(scene, outline, z));
+}
+
 /** Builds a feature and its children. Children stand on top of an island. */
-export function build(scene, feature, origin = { at: [0, 0], z: 0, id: '' }) {
+function build(scene, feature, origin, meadows) {
   const builder = builders[feature.type];
   if (!builder) throw new Error(`Unknown feature type "${feature.type}"`);
   const [x, y] = feature.at ?? [0, 0];
@@ -162,5 +184,6 @@ export function build(scene, feature, origin = { at: [0, 0], z: 0, id: '' }) {
   };
   let top;
   scene.node(here.id, () => { top = builder(scene, feature, here); });
-  for (const child of list(feature.features)) build(scene, child, { ...here, z: top ?? here.z });
+  if (feature.type === 'grass') meadows.push({ id: here.id, outline: translate(feature.outline, here.at), z: here.z });
+  for (const child of list(feature.features)) build(scene, child, { ...here, z: top ?? here.z }, meadows);
 }

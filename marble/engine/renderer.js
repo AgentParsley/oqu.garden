@@ -114,11 +114,10 @@ export class Renderer {
 
     this.#use(this.surface, view);
 
-    // The ocean: what lies below, then what it reflects.
+    // Reflections in the ocean.
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
     gl.enable(gl.BLEND);
-    this.#draw('ocean', this.surface);
     this.#drawClouds(camera, drift);
     gl.disable(gl.BLEND);
 
