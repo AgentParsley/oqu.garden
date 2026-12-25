@@ -1,5 +1,5 @@
 // The studio: a panel for designing the world while it runs. So far, the colours of
-// the day; split it into modes when a second subject arrives.
+// the day, stars and ripples; split it into modes when a second subject arrives.
 // Plugged in by one line at the end of main.js; nothing else knows about it.
 //
 // It edits world/day.js's data in memory. Every change is kept in this browser at once,
@@ -8,7 +8,7 @@
 
 import { format, fromPolar, parse, toPolar } from '../engine/color.js';
 import { colorsOf, lighting, momentsAt } from '../engine/day.js';
-import { amountControls, baseControls, lightControls } from './controls.js';
+import { amountControls, baseControls, lightControls, skyControls } from './controls.js';
 import * as templates from './templates.js';
 
 const { world, day, clock, camera, invalidate } = window.marble;
@@ -130,7 +130,7 @@ function draggable(node, { start = () => {}, move, end = () => {} }) {
 /**
  * A slider dragged from anywhere on it, so a finger never makes it jump.
  * `get`, `set`, `range`, `show`; `track(steps)` gives colours to paint it with; a
- * `neutral` position is marked and holds on a little.
+ * `neutral` position is marked. `step` is what an arrow key moves, as part of the range.
  */
 function slider({ label, range, get, set, show, track, neutral, step = 0.01 }) {
   const thumb = el('i');
@@ -142,8 +142,7 @@ function slider({ label, range, get, set, show, track, neutral, step = 0.01 }) {
   const change = fraction => {
     const [lo, hi] = range();
     raw += fraction * (hi - lo);
-    const near = Math.abs(raw - neutral) < (hi - lo) * 0.02;
-    set(near ? neutral : clamp(raw, lo, hi));
+    set(clamp(raw, lo, hi));
     node.refresh();
     save();
     invalidate();
@@ -160,7 +159,7 @@ function slider({ label, range, get, set, show, track, neutral, step = 0.01 }) {
     raw = get();
     remember();
     settle();
-    change(direction * (neutral === undefined ? step : 0.025)); // Enough to leave the mark.
+    change(direction * step);
     refresh();
   });
   node.refresh = () => {
@@ -196,14 +195,19 @@ function colorSlider({ key, label, range, channel }, hues) {
 }
 
 /** Any plain number in the data, painted with what it does to the tone it `shows`. */
-function numberSlider({ key, label, range, show, shows }, target, neutral) {
+function numberSlider({ key, label, range, shows, step = 0.05 }, target, neutral) {
   const moment = day.moments[tab];
   // The slider runs past red, where hues start again from 0.
   const isTint = key === 'hue';
   const get = () => isTint && target[key] < range[0] ? target[key] + 360 : target[key];
   return slider({
-    label, show, neutral, range: () => range, get,
-    set(v) { target[key] = isTint ? Math.round(v) % 360 : Number(v.toFixed(3)); },
+    label, neutral, range: () => range, get,
+    step: step / (range[1] - range[0]),
+    show: v => isTint ? `${Math.round(v % 360)}°` : v.toFixed(2),
+    set(v) {
+      const snapped = Number((Math.round(v / step) * step).toFixed(2));
+      target[key] = isTint ? snapped % 360 : snapped;
+    },
     track: shows && (values => {
       const was = target[key];
       const painted = values.map(v => {
@@ -220,6 +224,7 @@ function numberSlider({ key, label, range, show, shows }, target, neutral) {
 function controlsFor(name) {
   const moment = day.moments[tab];
   if (name === 'time') return [startSlider(tab)];
+  if (skyControls[name]) return skyControls[name].map(c => numberSlider(c, day[name]));
   if (name === 'light') {
     return lightControls.map(c => numberSlider(c, moment.light,
       ['brightness', 'depth', 'vividness'].includes(c.key) ? 1 : undefined));
@@ -239,8 +244,12 @@ function controlsFor(name) {
 const nextOf = name => day.moments[names[(names.indexOf(name) + 1) % names.length]];
 /** Hours a moment lasts before it starts turning into the next one. */
 const lasts = name => wrap(nextOf(name).from - day.moments[name].from) - 1;
-/** A good hour to judge a moment: early on, as shadows vanish in the middle of the day and night. */
-const sample = name => wrap(day.moments[name].from + Math.min(0.5, lasts(name) / 2));
+/**
+ * A good hour to judge a moment: early on, as shadows vanish in the middle of the day and
+ * night. Stars take a while to come out.
+ */
+const sample = name => wrap(day.moments[name].from
+  + Math.min(name === 'night' && section === 'stars' ? 2.5 : 0.5, lasts(name) / 2));
 
 function nearestMoment(hour) {
   const [from, to, share] = momentsAt(day, hour);
@@ -295,7 +304,7 @@ const undo = button('Undo', 'Undo the last change', () => {
   save();
   render();
 });
-const compare = button('Compare', 'Hold to see the saved colours', () => {});
+const compare = button('Compare', 'Hold to see the saved version', () => {});
 let edited = null;
 const peek = on => {
   if (on === (edited !== null)) return;
@@ -310,7 +319,7 @@ const copy = button('Copy', 'Copy the changes, to paste to Claude', async () => 
   const found = changes();
   let said = 'No changes';
   if (Object.keys(found).length) {
-    const text = `Write these colours into marble/world/day.js:\n${JSON.stringify(found, null, 1)}`;
+    const text = `Write these values into marble/world/day.js:\n${JSON.stringify(found, null, 1)}`;
     try {
       await navigator.clipboard.writeText(text);
       said = 'Copied';
@@ -402,10 +411,15 @@ function render() {
     return node;
   }));
 
-  const choices = isBase ? [...Object.keys(baseControls), 'clouds', 'shadow', 'time'] : ['light', 'clouds', 'shadow', 'time'];
+  const choices = isBase ? ['ripples', ...Object.keys(baseControls), 'clouds', 'shadow', 'time']
+    : ['light', ...(tab === 'night' ? ['stars'] : []), 'clouds', 'shadow', 'time'];
   const current = choices.includes(section) ? section : choices[0];
   sections.replaceChildren(...choices.map(name => {
-    const node = button(name, name, () => { section = name; render(); });
+    const node = button(name, name, () => {
+      section = name;
+      if (name === 'stars') { clock.running = false; clock.hour = sample(tab); }
+      render();
+    });
     node.classList.toggle('chosen', name === current);
     return node;
   }));

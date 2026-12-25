@@ -22,6 +22,7 @@ export default {
     // Reflections: they pass under the islands. Clouds are new on every visit.
     { type: 'stars', seed: 3 },
     { type: 'clouds' },
+    { type: 'ripples', seed: 5 },
 
     // ── The island ───────────────────────────────────────────────────────────
     {

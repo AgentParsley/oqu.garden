@@ -3,6 +3,7 @@
 // Kinds of surface, in drawing order:
 //   stars   reflections in the ocean, under the clouds
 //   clouds  the same, carried by the wind
+//   ripples square outlines growing on the ocean, each stored as 24 copies of its centre
 //   dig     not visible; cuts holes into `ground` and `pool`
 //   ground  island tops and things painted on them
 //   pool    what fills a basin
@@ -15,10 +16,10 @@ import { edges, overlap } from './geometry.js';
 // Coplanar surfaces: whatever is added later lies on top.
 const LAYER = 2e-5;
 
-/** Numbers per vertex: position, then tone and rank, or see `walls`. */
+/** Numbers per vertex: position and tone, or see `spot` and `walls`. */
 export const VERTEX = 5;
 
-export const LISTS = ['stars', 'clouds', 'dig', 'ground', 'pool', 'solid', 'shadow'];
+export const LISTS = ['stars', 'clouds', 'ripples', 'dig', 'ground', 'pool', 'solid', 'shadow'];
 
 export class Scene {
   constructor() {
@@ -38,15 +39,17 @@ export class Scene {
     return node;
   }
 
-  /**
-   * Flat surface. `tone` is a name from TONES; the light decides its colour. `rank` is
-   * for stars: the order they come out in.
-   */
-  surface(list, triangles, z, tone, rank = 0) {
+  /** Flat surface. `tone` is a name from TONES; the light decides its colour. */
+  surface(list, triangles, z, tone) {
     const index = TONES.indexOf(tone);
     if (index < 0) throw new Error(`Unknown tone "${tone}"`);
     const height = z + this.order++ * LAYER;
-    for (const [x, y] of triangles) this.lists[list].push(x, y, height, index, rank);
+    for (const [x, y] of triangles) this.lists[list].push(x, y, height, index, 0);
+  }
+
+  /** A star or ripple, all on the ocean. See `sprinkle` for `chance` and `rank`. */
+  spot(list, triangles, chance, rank) {
+    for (const [x, y] of triangles) this.lists[list].push(x, y, chance, rank, 0);
   }
 
   /** Walls whose top is at z; each casts a shadow on anything lower. */

@@ -10,7 +10,7 @@ import { fromPolar, lerp, mix, parse, toLab } from './color.js';
 /** Colours that geometry can refer to. */
 export const TONES = [
   'water', 'marble', 'engraving', 'grass', 'grassMark', 'petal', 'pollen',
-  'cloudTop', 'cloudBottom', 'cloudShade', 'star',
+  'cloudTop', 'cloudBottom', 'cloudShade', 'star', 'ripple',
 ];
 
 const wrap = hour => ((hour % 24) + 24) % 24;
@@ -49,6 +49,13 @@ function starsAt({ moments: { dawn, dusk, night } }, hour) {
   return Math.min(since / (wrap(night.from - dusk.from) + STARS), left / STARS, 1);
 }
 
+/** Share of ripples that are out: more and more through dawn, fewer through golden hour. */
+function ripplesAt({ moments: { dawn, day, golden, dusk } }, hour) {
+  const since = wrap(hour - dawn.from), left = wrap(dusk.from - hour);
+  if (since > wrap(dusk.from - dawn.from)) return 0;
+  return Math.min(since / wrap(day.from - dawn.from), left / wrap(dusk.from - golden.from), 1);
+}
+
 const DAYLIGHT = { hue: 0, strength: 0, brightness: 1, depth: 1, vividness: 1 };
 /** The finished colours of one moment, by tone, plus `shadow`. */
 export function colorsOf(base, { light = DAYLIGHT, cloudTops, cloudBottoms }) {
@@ -85,6 +92,7 @@ export function colorsOf(base, { light = DAYLIGHT, cloudTops, cloudBottoms }) {
     cloudBottom: under(water, white, cloudBottoms),
     cloudShade: shadow,
     star: parse(base.star),
+    ripple: white,
     shadow,
   };
 }
@@ -100,7 +108,10 @@ export function momentsAt(day, hour) {
   }
 }
 
-/** { tones: name -> [r, g, b, opacity], shadow: { color, opacity, reach }, stars } */
+/**
+ * { tones: name -> [r, g, b, opacity], shadow: { color, opacity, reach }, stars, ripples }, the last two with
+ * their settings and the `share` that is out.
+ */
 export function lighting(day, hour) {
   const [from, to, share] = momentsAt(day, hour);
   const a = day.moments[from], b = day.moments[to];
@@ -116,6 +127,7 @@ export function lighting(day, hour) {
   return {
     tones,
     shadow: { color: color('shadow'), opacity: between('shadowOpacity') * strength, reach },
-    stars: starsAt(day, hour),
+    stars: { ...day.stars, share: starsAt(day, hour) },
+    ripples: { ...day.ripples, share: ripplesAt(day, hour) },
   };
 }

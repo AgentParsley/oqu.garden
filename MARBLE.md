@@ -49,8 +49,8 @@ Sanctuary, is a reconstruction of it.
 | File | Role |
 | --- | --- |
 | `world/sanctuary.js` | What exists. Pure data, with a few `map`s for repetition |
-| `world/day.js` | Every colour: the base, and the light of each moment |
-| `engine/day.js` | Turns the hour into colours, shadow and stars |
+| `world/day.js` | Every colour: the base, and the light of each moment. Also stars and ripples |
+| `engine/day.js` | Turns the hour into colours, shadow, stars and ripples |
 | `engine/color.js` | Colour maths (OKLab) |
 | `engine/features.js` | The vocabulary: turns each feature type into geometry |
 | `engine/geometry.js` | Pure 2D helpers: insets, strokes, triangulation, lattice fill |
@@ -58,7 +58,7 @@ Sanctuary, is a reconstruction of it.
 | `engine/renderer.js` | WebGL2 drawing and shadows |
 | `engine/style.js` | The other artistic constants: wind, heights, sizes |
 | `engine/camera.js` | Pan, pinch, wheel, glide, initial framing |
-| `generators/` | Random clouds; seeded stars, pebble paths, flowers |
+| `generators/` | Random clouds; seeded stars and ripples, pebble paths, flowers |
 | `studio/` | Design tools, plugged in when needed |
 
 **Colour** has two layers. Geometry stores a tone (`TONES` in `engine/day.js`), never a colour.
@@ -78,6 +78,10 @@ long towards the left, vanish for a moment halfway, and end long towards the rig
 and out within a few seconds at the horizon. A day takes 3 minutes.
 Stars start coming out at dusk, are all out two hours into the night, and fade over its last two.
 Each one slowly pulses to nothing and back.
+**Ripples** are their daytime counterpart, as if a fish touched the ocean: a dot grows
+into a thin square outline along x and y while it fades. All spread at one speed; bigger ones start
+brighter and so last longer, as in real water. Small ones are more common. They become more frequent through dawn and rarer through
+golden hour, with none from dusk to dawn.
 
 **Shadows are computed, never drawn by hand.** Depth is height. Each wall (`scene.walls`)
 sweeps a ramp from its top edge down to the ocean along the light; where a ramp is above a
@@ -113,7 +117,7 @@ marble.invalidate();
 
 A feature is `{ type, id, at, z, ... , features }`. `at` is relative to its parent; children of
 an island stand on its surface. The types (`island`, `grass`, `engraving`, `basin`,
-`fragments`, `pebbles`, `flowers`, `stars`, `clouds`) are documented where they are
+`fragments`, `pebbles`, `flowers`, `stars`, `clouds`, `ripples`) are documented where they are
 defined, in `engine/features.js`.
 
 - A new island is one more `island` in `features`; the renderer needs no changes.
@@ -140,7 +144,7 @@ view to `shots` in the tool when working on a new place. The main device is an i
 ## The studio
 
 `studio/` is a panel for designing inside the running world. So far it does the colours of the
-day: templates, sliders for each colour layer, scrubbing through time. Sliders are painted with
+day, stars (under Night) and ripples (under Base): templates, sliders for each colour layer, scrubbing through time. Sliders are painted with
 the final colour on screen, and end slightly wild but never ugly. It is a collection of tools
 to keep, not part of the world. It is unplugged now. To plug it in, add this
 as the last line of `main.js`:
@@ -157,11 +161,13 @@ time stands still until play is pressed.
   owner pastes into the conversation: write them into `world/day.js`. After that, the code wins
   for the values that changed in it, and edits to anything else stay.
 - `marble-shot.cjs` hides the panel, and fixes the clouds so that shots can be compared.
+- Numbers snap to 0.05 and show two decimals (tint strength 0.01, tint whole degrees). Round
+  numbers in `world/day.js` the same way.
 - More subjects will come. It stays one studio; split it into modes only when needed.
 
 ## State and next steps
 
-Done: engine, Sanctuary, drifting clouds, pan and zoom, day and night with stars. The studio is
+Done: engine, Sanctuary, drifting clouds, pan and zoom, day and night with stars and ripples. The studio is
 there when colours need work. No simulation or interaction with the world yet.
 
 Promising next:
@@ -190,6 +196,7 @@ Promising next:
   their tops lean the way the wind blows. No spikes,
   parts joined at a point, square corners or long straight edges. Now and then a tiny puff floats
   beside a big one, which the owner likes.
+- Many faint stars rather than fewer bright ones. Ripples stay rare.
 - Everything stands on the ground (see Shadows). Good enough until something needs to float.
 - Generated structures should be blocky and rule-based, never plainly random.
 - The east meadow is empty on purpose. A generated courtyard with an aqueduct was tried there

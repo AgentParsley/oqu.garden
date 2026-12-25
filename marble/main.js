@@ -19,9 +19,9 @@ const renderer = new Renderer(canvas, scene);
 // plenty; touching anything brings back the full rate.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const drift = [0, 0];
-const clock = { hour: 10, running: !calm.matches };
+const clock = { hour: 10, running: !calm.matches, seconds: 0, pulses: 0 }; // The last two go on while the hour is stopped.
 const themeColor = document.querySelector('meta[name=theme-color]');
-let queued = false, changed = true, last = 0, elapsed = 0;
+let queued = false, changed = true, last = 0;
 
 function invalidate() {
   changed = true;
@@ -48,14 +48,17 @@ function frame(now) {
     drift[0] = (drift[0] + Math.cos(angle) * wind.speed * seconds) % TILE;
     drift[1] = (drift[1] + Math.sin(angle) * wind.speed * seconds) % TILE;
   }
-  if (!calm.matches) elapsed += seconds;
+  if (!calm.matches) {
+    clock.seconds += seconds;
+    clock.pulses += seconds * day.stars.pulse / 60; // Counted, so a new pace never makes stars jump.
+  }
   if (clock.running) clock.hour = (clock.hour + seconds * 24 / day.length) % 24;
 
   const light = lighting(day, clock.hour);
   // The browser's own bars take the colour of the ocean.
   const water = format(light.tones.water.slice(0, 3));
   if (themeColor.content !== water) themeColor.content = document.body.style.background = water;
-  if (!renderer.gl.isContextLost()) renderer.render(camera, light, drift, elapsed);
+  if (!renderer.gl.isContextLost()) renderer.render(camera, light, drift, clock);
   if (windy || clock.running) queue();
 }
 

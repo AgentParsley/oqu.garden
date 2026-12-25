@@ -24,6 +24,7 @@ const shots = {
   later: { size: [1600, 1200], look: `marble.drift[0] = 60; marble.invalidate()` },
   corner: { size: [900, 900], look: at(28, -3, 34) },
   lift: { size: [1000, 1000], look: `marble.node('sanctuary/fountain-great').lift = 0.75; ${at(-2, 2, 14)}` },
+  ripples: { size: [393, 852], ratio: 3, look: `marble.clock.seconds = 100; marble.invalidate()` },
   dawn: { size: [1600, 1200], look: hour(6.5) },
   golden: { size: [1600, 1200], look: hour(17.25) },
   dusk: { size: [1600, 1200], look: hour(19) },

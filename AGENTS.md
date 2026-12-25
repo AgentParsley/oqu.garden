@@ -37,6 +37,9 @@ Vercel deploys every push: `main` to oqu.garden, other branches to a preview.
    Marble, ending in `/marble/`). Every push, without being asked. They review on an iPhone.
 3. Push to `main` only when they say so, as **one squashed commit** without a merge commit.
    Afterwards, reset the working branch to `main`.
+4. The Marble studio never goes live on `main`. When asked to push, first unplug it: remove its
+   import from `marble/main.js`, so it is neither loaded nor shown. Keep all of its code in
+   `marble/studio/`; the owner loves it.
 
 The branch's preview address stays the same between pushes. Read it from Vercel's check, since
 long branch names get shortened:

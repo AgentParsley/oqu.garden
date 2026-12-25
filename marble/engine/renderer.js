@@ -37,19 +37,50 @@ const SURFACE_VERTEX = `${COMMON}
     gl_Position = project(toScreen(aPosition.xy), aPosition.z + uMove.z);
   }`;
 
-const STAR_VERTEX = `${COMMON}
-  layout(location = 0) in vec3 aPosition;
-  layout(location = 1) in vec2 aTone;   // index, rank
+// Stars and ripples. Everything that differs between them is made from their rank.
+const SPOT = `${COMMON}
+  layout(location = 0) in vec3 aPosition; // x, y, chance
+  layout(location = 1) in vec2 aRank;     // rank, unused
   uniform vec4 uColor;
-  uniform vec2 uStars;                  // share of stars that are out, seconds
+  uniform vec3 uOut;                      // share that is out at this hour, amount, time
+  uniform vec3 uLook;
   out vec4 vColor;
+  float vary(float seed) { return fract(aRank.x * seed); }
+  float visible() {
+    return step(aPosition.z, uOut.y) * clamp((uOut.x * 1.1 - aRank.x) * 10.0, 0.0, 1.0);
+  }
+`;
+
+const STAR_VERTEX = `${SPOT}
+  // uOut.z: pulses so far. uLook: dimmest, brightest.
   void main() {
-    float rank = aTone.y;
-    float out_ = clamp((uStars.x * 1.1 - rank) * 10.0, 0.0, 1.0);
     // Each one slowly comes and goes, all the way.
-    float twinkle = 0.5 + 0.5 * sin(uStars.y * (0.35 + 0.65 * fract(rank * 77.0)) + rank * 999.0);
-    vColor = vec4(uColor.rgb, uColor.a * out_ * twinkle);
+    float pulse = 0.5 + 0.5 * sin(6.2832 * (uOut.z * (0.5 + vary(77.0)) + vary(159.0)));
+    float top = mix(uLook.x, uLook.y, vary(313.0));
+    vColor = vec4(uColor.rgb, uColor.a * visible() * top * pulse);
     gl_Position = project(toScreen(aPosition.xy), 0.0);
+  }`;
+
+const RIPPLE_VERTEX = `${SPOT}
+  // All 24 vertices are at the centre. uOut.z: seconds. uLook: smallest, largest, speed.
+  const float EVERY = 50.0;               // seconds until the next one in the same place
+  const float STROKE = 0.25;
+  void main() {
+    float size = mix(uLook.x, uLook.y, vary(313.0) * vary(313.0));
+    // None at second 0, so the water is empty when motion is reduced.
+    float since = uOut.z - vary(77.0) * EVERY;
+    float radius = since < 0.0 ? size : mod(since, EVERY) * uLook.z;
+    float left = max(1.0 - radius / (size / 2.0), 0.0);
+    float top = 0.9 * sqrt(size / max(uLook.x, uLook.y));
+    vColor = vec4(uColor.rgb, uColor.a * visible() * top * left);
+    // Four sides of two triangles, each between two corners and an outer and inner edge.
+    int i = gl_VertexID % 6, side = gl_VertexID / 6 % 4;
+    int corner = (side + int(i == 1 || i == 2 || i == 4)) % 4;
+    bool inner = i == 2 || i == 4 || i == 5;
+    vec2 toward = vec2(corner == 1 || corner == 2, corner >= 2) * 2.0 - 1.0;
+    float reach = clamp(radius, STROKE / 2.0, size / 2.0);
+    if (inner) reach = max(reach - STROKE, 0.0);
+    gl_Position = project(toScreen(aPosition.xy + toward * reach), 0.0);
   }`;
 
 const SHADOW_VERTEX = `${COMMON}
@@ -95,6 +126,7 @@ export class Renderer {
     const { gl, scene } = this;
     this.surface = this.#program(SURFACE_VERTEX, FRAGMENT);
     this.star = this.#program(STAR_VERTEX, FRAGMENT);
+    this.ripple = this.#program(RIPPLE_VERTEX, FRAGMENT);
     this.shadow = this.#program(SHADOW_VERTEX, FRAGMENT);
     this.veil = this.#program(VEIL_VERTEX, FRAGMENT);
     this.empty = gl.createVertexArray();
@@ -113,9 +145,9 @@ export class Renderer {
 
   /**
    * `lighting` comes from day.js. `drift` is how far the wind has carried the clouds,
-   * in screen units; `seconds` makes the stars twinkle.
+   * in screen units; `seconds` makes the ripples grow, `pulses` the stars twinkle.
    */
-  render(camera, { tones, shadow, stars }, drift, seconds) {
+  render(camera, { tones, shadow, stars, ripples }, drift, { seconds, pulses }) {
     const { gl, canvas } = this;
     const [cx, cy] = camera.center;
     const view = [cx, cy, 2 * camera.scale / camera.width, -2 * camera.scale / camera.height];
@@ -135,15 +167,20 @@ export class Renderer {
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
     gl.enable(gl.BLEND);
-    if (stars > 0) {
-      this.#use(this.star, view);
-      gl.uniform4f(this.star.uColor, ...tones.star);
-      gl.uniform2f(this.star.uStars, stars, seconds);
-      this.#drawSky('stars', this.star, camera, [0, 0]);
-    }
+    const spots = (name, program, color, { share, amount }, time, look) => {
+      if (!share) return;
+      this.#use(program, view);
+      gl.uniform4f(program.uColor, ...color);
+      gl.uniform3f(program.uOut, share, amount, time);
+      gl.uniform3f(program.uLook, ...look);
+      this.#drawSky(name, program, camera, [0, 0]);
+    };
+    spots('stars', this.star, tones.star, stars, pulses, [stars.dimmest, stars.brightest, 0]);
     this.#use(this.surface, view);
     gl.uniform4fv(this.surface.uTones, TONES.flatMap(name => tones[name]));
     this.#drawSky('clouds', this.surface, camera, drift);
+    spots('ripples', this.ripple, tones.ripple, ripples, seconds, [ripples.smallest, ripples.largest, ripples.speed]);
+    this.#use(this.surface, view);
     gl.disable(gl.BLEND);
 
     // Mark cut areas, then draw ground and pools around them.
@@ -246,7 +283,7 @@ export class Renderer {
     }
     gl.linkProgram(program);
     const uniforms = {};
-    for (const name of ['uView', 'uMove', 'uLight', 'uColor', 'uTones', 'uStars']) {
+    for (const name of ['uView', 'uMove', 'uLight', 'uColor', 'uTones', 'uOut', 'uLook']) {
       uniforms[name] = gl.getUniformLocation(program, name);
     }
     return { program, ...uniforms };

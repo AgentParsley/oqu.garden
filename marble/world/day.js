@@ -12,7 +12,24 @@ export default {
     petal: '#e59ab5',
     pollen: '#fbe3c2',
     star: '#fff8e4',
-    marks: 0.103,    // how dark engraved lines and dots in the grass are
+    marks: 0.1,      // how dark engraved lines and dots in the grass are
+  },
+
+  // Reflections of stars, out from dusk until dawn.
+  stars: {
+    amount: 1,       // 1 is one in every 7 by 7 screen units
+    pulse: 15.05,    // times a minute they come and go; each one a little faster or slower
+    dimmest: 0.2,    // opacity at the height of a pulse: every star has its own,
+    brightest: 0.4,  //   somewhere between these two
+  },
+
+  // Something touching the ocean, from dawn until dusk. They all spread at one speed. Bigger
+  // ones start brighter and last longer, like real ones.
+  ripples: {
+    amount: 0.45,    // 1 is one every 50 seconds in every 7 by 7 screen units
+    smallest: 1.5,   // width when it has faded, in world units; small ones are more common
+    largest: 4.05,
+    speed: 0.75,     // world units a second, from the centre outwards
   },
 
   // A moment begins at hour `from`, after blending in during the hour before.
@@ -24,31 +41,30 @@ export default {
   //   depth           above 1, dark things get darker than light ones
   //   vividness       1 leaves things as they are
   // The rest are opacities. Big clouds are white tops and bottoms, small ones only shade.
-  // Stars need no settings: they come out from dusk until two hours into the night.
   moments: {
     dawn: {
       from: 6,
-      light: { hue: 269, strength: 0.043, brightness: 0.876, depth: 1.067, vividness: 0.513 },
-      shadowOpacity: 0.1, cloudTops: 0.25, cloudBottoms: 0.147, cloudShade: 0.061,
+      light: { hue: 269, strength: 0.04, brightness: 0.9, depth: 1.05, vividness: 0.5 },
+      shadowOpacity: 0.1, cloudTops: 0.25, cloudBottoms: 0.15, cloudShade: 0.05,
     },
     day: {
       from: 8,
-      shadowOpacity: 0.102, cloudTops: 0.502, cloudBottoms: 0.302, cloudShade: 0.1,
+      shadowOpacity: 0.1, cloudTops: 0.5, cloudBottoms: 0.3, cloudShade: 0.1,
     },
     golden: {
       from: 17,
-      light: { hue: 84, strength: 0.047, brightness: 0.94, depth: 1.187, vividness: 1.155 },
-      shadowOpacity: 0.12, cloudTops: 0.448, cloudBottoms: 0.3, cloudShade: 0.151,
+      light: { hue: 84, strength: 0.05, brightness: 0.95, depth: 1.2, vividness: 1.15 },
+      shadowOpacity: 0.1, cloudTops: 0.45, cloudBottoms: 0.3, cloudShade: 0.15,
     },
     dusk: {
       from: 18.5,
-      light: { hue: 1, strength: 0.058, brightness: 0.886, depth: 1.326, vividness: 0.731 },
-      shadowOpacity: 0.18, cloudTops: 0.5, cloudBottoms: 0.3, cloudShade: 0.2,
+      light: { hue: 1, strength: 0.06, brightness: 0.9, depth: 1.35, vividness: 0.75 },
+      shadowOpacity: 0.2, cloudTops: 0.5, cloudBottoms: 0.3, cloudShade: 0.2,
     },
     night: {
       from: 20.5,
-      light: { hue: 264, strength: 0.088, brightness: 0.712, depth: 1.852, vividness: 0.645 },
-      shadowOpacity: 0.3, cloudTops: 0.248, cloudBottoms: 0.15, cloudShade: 0.35,
+      light: { hue: 264, strength: 0.09, brightness: 0.7, depth: 1.85, vividness: 0.65 },
+      shadowOpacity: 0.3, cloudTops: 0.25, cloudBottoms: 0.15, cloudShade: 0.35,
     },
   },
 };

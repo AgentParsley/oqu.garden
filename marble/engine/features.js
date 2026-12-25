@@ -9,7 +9,7 @@ import {
 import { heights, sizes, wind } from './style.js';
 import { puff, scatter } from '../generators/clouds.js';
 import { flowers, pebbles } from '../generators/paths.js';
-import { stars } from '../generators/stars.js';
+import { sprinkle } from '../generators/sprinkle.js';
 
 const list = value => value ?? [];
 
@@ -119,8 +119,16 @@ const builders = {
 
   /** Reflections of the stars, all over the ocean. How many show depends on the hour. */
   stars(scene, f) {
-    for (const { at, width, rank } of stars(f)) {
-      scene.surface('stars', triangulate(square(toWorld(at), width)), 0, 'star', rank);
+    for (const { at, chance, rank } of sprinkle(f)) {
+      const width = rank < 0.06 ? 0.5 : rank < 0.3 ? 0.3125 : 0.1875; // Large ones come out first.
+      scene.spot('stars', triangulate(square(toWorld(at), width)), chance, rank);
+    }
+  },
+
+  /** Now and then something touches the ocean by day. The renderer grows a square outline from each point. */
+  ripples(scene, f) {
+    for (const { at, chance, rank } of sprinkle(f)) {
+      scene.spot('ripples', Array(24).fill(toWorld(at)), chance, rank);
     }
   },
 
