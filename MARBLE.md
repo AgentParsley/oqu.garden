@@ -186,7 +186,10 @@ Promising next:
 - No thin framed rectangles as structures; walls should have some body.
 - Grass is authored for now, not grown. Its dots are automatic: one on every even coordinate,
   the original game's grid, but only where a whole dot shows.
-- Clouds are reflections, so they pass under islands. They drift right for now.
+- Clouds are reflections, so they pass under islands. They drift right for now, and
+  their tops lean the way the wind blows. No spikes,
+  parts joined at a point, square corners or long straight edges. Now and then a tiny puff floats
+  beside a big one, which the owner likes.
 - Everything stands on the ground (see Shadows). Good enough until something needs to float.
 - Generated structures should be blocky and rule-based, never plainly random.
 - The east meadow is empty on purpose. A generated courtyard with an aqueduct was tried there

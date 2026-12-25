@@ -6,7 +6,7 @@
 import {
   area, contains, frame, inset, square, stroke, toWorld, translate, triangulate, wound,
 } from './geometry.js';
-import { heights, sizes } from './style.js';
+import { heights, sizes, wind } from './style.js';
 import { puff, scatter } from '../generators/clouds.js';
 import { flowers, pebbles } from '../generators/paths.js';
 import { stars } from '../generators/stars.js';
@@ -126,10 +126,11 @@ const builders = {
 
   /** Reflections of clouds: big white ones with a top and a bottom, and small shades. */
   clouds(scene) {
+    const angle = wind.angle * Math.PI / 180; // Tops lean the way the wind blows.
     for (const { at: [x, y], size: [w, h], shade } of scatter()) {
       const cover = (tone, at, size) => scene.surface('clouds', puff(at, size), 0, tone);
       cover(shade ? 'cloudShade' : 'cloudBottom', [x, y], [w, h]);
-      if (!shade) cover('cloudTop', [x - w * 0.13, y - h * 0.03], [w * 0.75, h * 0.65]);
+      if (!shade) cover('cloudTop', [x + w * 0.13 * Math.cos(angle), y + h * 0.13 * Math.sin(angle)], [w * 0.75, h * 0.65]);
     }
   },
 };
