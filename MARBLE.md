@@ -22,16 +22,17 @@ The reference is a screenshot of the owner's old, unfinished game. The first isl
 Sanctuary, is a reconstruction of it.
 
 - Straight-down orthographic view. Never isometric, never visible side walls.
-- Flat colours from the small palette in `engine/style.js`. No gradients, glow, textures,
+- Flat colours from the small palette in `world/day.js`, lit by the hour (see Colour). No gradients, glow, textures,
   outlines or blur.
 - Edges run along x and y (diagonal on screen). Organic things may add screen-horizontal and
   screen-vertical edges.
-- Depth comes only from shadows: crisp, black at 5%, falling to the right, longer when taller.
+- Depth comes only from shadows: crisp, soft in strength, longer when taller. They follow the
+  time of day.
 - Dense little ornament against large areas of calm. When unsure, leave it empty.
 - Precise, symmetrical architecture; slightly unruly pebbles, flowers, grass and clouds.
 - Water is believable: it is held by something, stands at a height and flows downhill. No
   decorative water lines drawn on the ground.
-- No interface or text on screen.
+- No interface or text on screen, apart from the studio while it is plugged in.
 
 ## Space
 
@@ -41,20 +42,42 @@ Sanctuary, is a reconstruction of it.
 - **Screen units**: `right = x - y`, `down = x + y`. Used by clouds and `view`, and in the
   original 1600×1200 screenshot one of them is exactly 10 pixels.
 - **Height**: the ocean is z = 0, Sanctuary's surface 0.75. Named heights are in
-  `engine/style.js`. One unit of height casts a shadow one screen unit long.
+  `engine/style.js`. Shadows are up to 6 screen units long per unit of height.
 
 ## How it works
 
 | File | Role |
 | --- | --- |
 | `world/sanctuary.js` | What exists. Pure data, with a few `map`s for repetition |
+| `world/day.js` | Every colour: the base, and the light of each moment |
+| `engine/day.js` | Turns the hour into colours, shadow and stars |
+| `engine/color.js` | Colour maths (OKLab) |
 | `engine/features.js` | The vocabulary: turns each feature type into geometry |
 | `engine/geometry.js` | Pure 2D helpers: insets, strokes, triangulation, lattice fill |
 | `engine/scene.js` | Collects triangles and shadow-casting walls, grouped into nodes |
 | `engine/renderer.js` | WebGL2 drawing and shadows |
-| `engine/style.js` | Every artistic constant: palette, light, wind, heights, sizes |
+| `engine/style.js` | The other artistic constants: wind, heights, sizes |
 | `engine/camera.js` | Pan, pinch, wheel, glide, initial framing |
-| `generators/` | Seeded clouds, pebble paths, flowers |
+| `generators/` | Random clouds; seeded stars, pebble paths, flowers |
+| `studio/` | Design tools, plugged in when needed |
+
+**Colour** has two layers. Geometry stores a tone (`TONES` in `engine/day.js`), never a colour.
+1. *Base*: the one true colour of each thing, as seen by day.
+2. *Light*: one treatment per moment (dawn, golden, dusk, night), the same for every colour.
+   Its tint lands mostly on pale, bright things, so grass stays green and water blue.
+
+A moment has only a start; it blends in during the hour before.
+
+Shadows are a deep version of the water. Clouds are plain white, mixed into the water's colour
+by opacity (tops and bottoms of big clouds) or the shadow's colour (small shade clouds), so they
+always read as reflections.
+
+**Sun and moon** follow the moments: the sun rises in the east (right) when dawn begins, passes
+straight overhead, and sets when dusk ends; then the moon does the same until dawn. Shadows start
+long towards the left, vanish for a moment halfway, and end long towards the right. They fade in
+and out within a few seconds at the horizon. A day takes 3 minutes.
+Stars start coming out at dusk, are all out two hours into the night, and fade over its last two.
+Each one slowly pulses to nothing and back.
 
 **Shadows are computed, never drawn by hand.** Depth is height. Each wall (`scene.walls`)
 sweeps a ramp from its top edge down to the ocean along the light; where a ramp is above a
@@ -72,17 +95,17 @@ under a bridge. A deliberate simplification.
 **Digging**: a basin with `sunk` opens a dry hole in the ground and in any pool it stands in.
 
 **Clouds** are reflections in the ocean: drawn first, so islands cover them, and they never cast
-shadows. The whole sky is one repeating tile (`TILE` in `generators/clouds.js`) moved by `wind`.
+shadows. **Stars** are reflections too, behind the clouds. The whole sky is one repeating tile (`TILE` in `generators/clouds.js`) moved by `wind`.
 
 **Nodes**: every feature is a node named by its path of ids, such as
 `sanctuary/fountain-great`. Set `lift` and `shift` to move one without rebuilding. To animate,
-change them and call `marble.invalidate()` every frame. With only the wind blowing, it draws at
+change them and call `marble.invalidate()` every frame. With only wind and time passing, it draws at
 30 frames a second.
 In the browser console:
 
 ```js
 marble.node('sanctuary/fountain-great').lift = 0.75;
-marble.light.angle = 60;
+marble.clock.hour = 19;
 marble.invalidate();
 ```
 
@@ -90,7 +113,7 @@ marble.invalidate();
 
 A feature is `{ type, id, at, z, ... , features }`. `at` is relative to its parent; children of
 an island stand on its surface. The types (`island`, `grass`, `engraving`, `basin`,
-`fragments`, `pebbles`, `flowers`, `cloud`, `clouds`) are documented where they are
+`fragments`, `pebbles`, `flowers`, `stars`, `clouds`) are documented where they are
 defined, in `engine/features.js`.
 
 - A new island is one more `island` in `features`; the renderer needs no changes.
@@ -99,8 +122,8 @@ defined, in `engine/features.js`.
 - Outlines must not cross themselves.
 - Prefer composing existing types. Add a type when the idea is new, not the arrangement.
 
-**Seeds**: every generated feature has its own, so changing one never disturbs another. Never
-use `Math.random`. Changing a generator changes everything made with it: look at the result.
+**Seeds**: every generated feature has its own, so changing one never disturbs another. Only
+clouds use `Math.random`: the owner wants a new sky on every visit. Changing a generator changes everything made with it: look at the result.
 Seeds in Sanctuary were found by searching for the closest match to the reference.
 
 ## Running and looking
@@ -114,9 +137,32 @@ node tools/marble-shot.cjs /tmp/shots iphone  # just one
 Always look at the screenshots, including close-ups, before calling visual work done. Add a
 view to `shots` in the tool when working on a new place. The main device is an iPhone.
 
+## The studio
+
+`studio/` is a panel for designing inside the running world. So far it does the colours of the
+day: templates, sliders for each colour layer, scrubbing through time. Sliders are painted with
+the final colour on screen, and end slightly wild but never ugly. It is a collection of tools
+to keep, not part of the world. It is unplugged now. To plug it in, add this
+as the last line of `main.js`:
+
+```js
+import('./studio/studio.js');
+```
+
+Remove the line to unplug it, always before pushing to `main`; keep the folder. Nothing else may depend on it. While plugged in,
+time stands still until play is pressed.
+
+- `templates.js` holds the starting points, `controls.js` the sliders and their ranges.
+- Every edit is kept in the owner's browser at once, so refreshing is safe. **Copy** gives a JSON of the changed values, which the
+  owner pastes into the conversation: write them into `world/day.js`. After that, the code wins
+  for the values that changed in it, and edits to anything else stay.
+- `marble-shot.cjs` hides the panel, and fixes the clouds so that shots can be compared.
+- More subjects will come. It stays one studio; split it into modes only when needed.
+
 ## State and next steps
 
-Done: engine, Sanctuary, drifting clouds, pan and zoom. No simulation or interaction with the world yet.
+Done: engine, Sanctuary, drifting clouds, pan and zoom, day and night with stars. The studio is
+there when colours need work. No simulation or interaction with the world yet.
 
 Promising next:
 1. Water: fill levels per basin, overflow downhill, spill into the ocean.
@@ -126,6 +172,15 @@ Promising next:
 5. Islands expanding towards neighbouring ones.
 
 ## Decisions so far
+
+- Colour is base and light, nothing else. Tweaking single colours per moment was built and
+  dropped: the owner never needed it. Avoid settings that overlap; it must be clear which one to
+  reach for.
+- The palette in `world/day.js` was tuned by the owner by hand. Change it only when asked.
+- Night is blue, dusk yellow and pink like real sunlight; grass stays green and water blue at
+  every hour.
+- Colours are designed with templates and sliders in the running world, not free colour pickers.
+  Tools are plugged in and out by a code change, never by a query parameter.
 
 - No decorative water lines. The original's thin channels were removed on purpose.
 - No thin framed rectangles as structures; walls should have some body.

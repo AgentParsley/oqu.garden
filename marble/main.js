@@ -1,9 +1,12 @@
 import world from './world/sanctuary.js';
+import day from './world/day.js';
 import { Scene } from './engine/scene.js';
 import { buildWorld } from './engine/features.js';
 import { Renderer } from './engine/renderer.js';
 import { Camera } from './engine/camera.js';
-import { light, wind } from './engine/style.js';
+import { wind } from './engine/style.js';
+import { lighting } from './engine/day.js';
+import { format } from './engine/color.js';
 import { TILE } from './generators/clouds.js';
 
 const canvas = document.getElementById('view');
@@ -12,11 +15,13 @@ buildWorld(scene, world.features);
 
 const renderer = new Renderer(canvas, scene);
 
-// The wind keeps the picture moving, but so slowly that 30 frames a second are
+// The wind and the light keep the picture moving, but so slowly that 30 frames a second are
 // plenty; touching anything brings back the full rate.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const drift = [0, 0];
-let queued = false, changed = true, last = 0;
+const clock = { hour: 10, running: !calm.matches };
+const themeColor = document.querySelector('meta[name=theme-color]');
+let queued = false, changed = true, last = 0, elapsed = 0;
 
 function invalidate() {
   changed = true;
@@ -43,8 +48,15 @@ function frame(now) {
     drift[0] = (drift[0] + Math.cos(angle) * wind.speed * seconds) % TILE;
     drift[1] = (drift[1] + Math.sin(angle) * wind.speed * seconds) % TILE;
   }
-  if (!renderer.gl.isContextLost()) renderer.render(camera, drift);
-  if (windy) queue();
+  if (!calm.matches) elapsed += seconds;
+  if (clock.running) clock.hour = (clock.hour + seconds * 24 / day.length) % 24;
+
+  const light = lighting(day, clock.hour);
+  // The browser's own bars take the colour of the ocean.
+  const water = format(light.tones.water.slice(0, 3));
+  if (themeColor.content !== water) themeColor.content = document.body.style.background = water;
+  if (!renderer.gl.isContextLost()) renderer.render(camera, light, drift, elapsed);
+  if (windy || clock.running) queue();
 }
 
 const camera = new Camera(canvas, world.view, () => invalidate());
@@ -54,6 +66,6 @@ canvas.addEventListener('webglcontextrestored', () => { renderer.upload(); inval
 
 // For the console and for scripted inspection (tools/marble-shot.cjs).
 window.marble = {
-  world, scene, camera, light, wind, drift, invalidate,
+  world, day, clock, scene, camera, wind, drift, invalidate,
   node: id => scene.nodes.find(node => node.id === id),
 };

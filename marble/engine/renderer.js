@@ -8,12 +8,12 @@
 // on the GPU per frame: move the light or lift a node and shadows follow, sharp
 // at any zoom.
 
-import { LISTS } from './scene.js';
-import { palette, light } from './style.js';
+import { LISTS, VERTEX } from './scene.js';
+import { TONES } from './day.js';
 import { toWorld } from './geometry.js';
 import { TILE } from '../generators/clouds.js';
 
-const STRIDE = 7 * 4;
+const STRIDE = VERTEX * 4;
 // Stencil bits.
 const SHADOWED = 1, DUG = 2;
 
@@ -29,16 +29,32 @@ const COMMON = `#version 300 es
 
 const SURFACE_VERTEX = `${COMMON}
   layout(location = 0) in vec3 aPosition;
-  layout(location = 1) in vec4 aColor;
+  layout(location = 1) in vec2 aTone;   // index, unused
+  uniform vec4 uTones[${TONES.length}];
   out vec4 vColor;
   void main() {
-    vColor = aColor;
+    vColor = uTones[int(aTone.x)];
     gl_Position = project(toScreen(aPosition.xy), aPosition.z + uMove.z);
+  }`;
+
+const STAR_VERTEX = `${COMMON}
+  layout(location = 0) in vec3 aPosition;
+  layout(location = 1) in vec2 aTone;   // index, rank
+  uniform vec4 uColor;
+  uniform vec2 uStars;                  // share of stars that are out, seconds
+  out vec4 vColor;
+  void main() {
+    float rank = aTone.y;
+    float out_ = clamp((uStars.x * 1.1 - rank) * 10.0, 0.0, 1.0);
+    // Each one slowly comes and goes, all the way.
+    float twinkle = 0.5 + 0.5 * sin(uStars.y * (0.35 + 0.65 * fract(rank * 77.0)) + rank * 999.0);
+    vColor = vec4(uColor.rgb, uColor.a * out_ * twinkle);
+    gl_Position = project(toScreen(aPosition.xy), 0.0);
   }`;
 
 const SHADOW_VERTEX = `${COMMON}
   layout(location = 0) in vec3 aPosition;
-  layout(location = 1) in vec4 aColor;  // x: 0 at the wall, 1 at the end of its shadow
+  layout(location = 1) in vec2 aEnd;    // x: 0 at the wall, 1 at the end of its shadow
   uniform vec2 uLight;                  // shadow offset per unit of height
   out vec4 vColor;
   void main() {
@@ -46,8 +62,8 @@ const SHADOW_VERTEX = `${COMMON}
     float top = max(aPosition.z + uMove.z, 0.0);
     // Slightly low, so walls never shade surfaces painted at their own height.
     float bias = 0.012;
-    gl_Position = project(toScreen(aPosition.xy) + uLight * top * aColor.x,
-                          top * (1.0 - aColor.x) - bias);
+    gl_Position = project(toScreen(aPosition.xy) + uLight * top * aEnd.x,
+                          top * (1.0 - aEnd.x) - bias);
   }`;
 
 const FRAGMENT = `#version 300 es
@@ -78,6 +94,7 @@ export class Renderer {
   upload() {
     const { gl, scene } = this;
     this.surface = this.#program(SURFACE_VERTEX, FRAGMENT);
+    this.star = this.#program(STAR_VERTEX, FRAGMENT);
     this.shadow = this.#program(SHADOW_VERTEX, FRAGMENT);
     this.veil = this.#program(VEIL_VERTEX, FRAGMENT);
     this.empty = gl.createVertexArray();
@@ -90,35 +107,43 @@ export class Renderer {
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE, 0);
       gl.enableVertexAttribArray(1);
-      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, STRIDE, 12);
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, STRIDE, 12);
     }
   }
 
-  /** `drift`: how far the wind has carried the clouds, in screen units. */
-  render(camera, drift) {
+  /**
+   * `lighting` comes from day.js. `drift` is how far the wind has carried the clouds,
+   * in screen units; `seconds` makes the stars twinkle.
+   */
+  render(camera, { tones, shadow, stars }, drift, seconds) {
     const { gl, canvas } = this;
     const [cx, cy] = camera.center;
     const view = [cx, cy, 2 * camera.scale / camera.width, -2 * camera.scale / camera.height];
-    const ocean = [1, 3, 5].map(i => parseInt(palette.ocean.slice(i, i + 2), 16) / 255);
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.colorMask(true, true, true, true);
     gl.depthMask(true);
     gl.stencilMask(0xff);
-    gl.clearColor(...ocean, 1);
+    gl.clearColor(...tones.water);
     gl.clearDepth(0.5);   // z = 0: the ocean surface
     gl.clearStencil(0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.GREATER);
 
-    this.#use(this.surface, view);
-
     // Reflections in the ocean.
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
     gl.enable(gl.BLEND);
-    this.#drawClouds(camera, drift);
+    if (stars > 0) {
+      this.#use(this.star, view);
+      gl.uniform4f(this.star.uColor, ...tones.star);
+      gl.uniform2f(this.star.uStars, stars, seconds);
+      this.#drawSky('stars', this.star, camera, [0, 0]);
+    }
+    this.#use(this.surface, view);
+    gl.uniform4fv(this.surface.uTones, TONES.flatMap(name => tones[name]));
+    this.#drawSky('clouds', this.surface, camera, drift);
     gl.disable(gl.BLEND);
 
     // Mark cut areas, then draw ground and pools around them.
@@ -138,8 +163,7 @@ export class Renderer {
 
     // Mark shadowed samples.
     this.#use(this.shadow, view);
-    const angle = light.angle * Math.PI / 180;
-    gl.uniform2f(this.shadow.uLight, Math.cos(angle) * light.length, Math.sin(angle) * light.length);
+    gl.uniform2f(this.shadow.uLight, ...shadow.reach);
     gl.colorMask(false, false, false, false);
     gl.depthMask(false);
     gl.stencilMask(SHADOWED);
@@ -154,13 +178,13 @@ export class Renderer {
     gl.stencilFunc(gl.EQUAL, SHADOWED, SHADOWED);
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     gl.useProgram(this.veil.program);
-    gl.uniform4f(this.veil.uColor, ...light.color, light.opacity);
+    gl.uniform4f(this.veil.uColor, ...shadow.color, shadow.opacity);
     gl.bindVertexArray(this.empty);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   /** The sky is one tile repeated forever: draws every copy in view. */
-  #drawClouds(camera, drift) {
+  #drawSky(name, program, camera, drift) {
     const { gl } = this;
     const overhang = 40; // Clouds may stick out of their tile.
     const copies = (center, size, offset) => {
@@ -169,11 +193,11 @@ export class Renderer {
       const last = Math.floor((center + reach - offset) / TILE);
       return Array.from({ length: last - first + 1 }, (_, i) => offset + (first + i) * TILE);
     };
-    gl.bindVertexArray(this.vaos.clouds);
+    gl.bindVertexArray(this.vaos[name]);
     for (const x of copies(camera.center[0], camera.width, drift[0])) {
       for (const y of copies(camera.center[1], camera.height, drift[1])) {
-        gl.uniform3f(this.surface.uMove, ...toWorld([x, y]), 0);
-        gl.drawArrays(gl.TRIANGLES, 0, this.scene.lists.clouds.length / 7);
+        gl.uniform3f(program.uMove, ...toWorld([x, y]), 0);
+        gl.drawArrays(gl.TRIANGLES, 0, this.scene.lists[name].length / VERTEX);
       }
     }
   }
@@ -222,7 +246,7 @@ export class Renderer {
     }
     gl.linkProgram(program);
     const uniforms = {};
-    for (const name of ['uView', 'uMove', 'uLight', 'uColor']) {
+    for (const name of ['uView', 'uMove', 'uLight', 'uColor', 'uTones', 'uStars']) {
       uniforms[name] = gl.getUniformLocation(program, name);
     }
     return { program, ...uniforms };

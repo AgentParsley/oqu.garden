@@ -4,26 +4,19 @@
 //   build(scene, feature, origin)   origin: { at: [x, y], z, id }
 
 import {
-  area, contains, frame, inset, square, stroke, translate, triangulate, wound,
+  area, contains, frame, inset, square, stroke, toWorld, translate, triangulate, wound,
 } from './geometry.js';
-import { heights, palette, sizes } from './style.js';
+import { heights, sizes } from './style.js';
 import { puff, scatter } from '../generators/clouds.js';
 import { flowers, pebbles } from '../generators/paths.js';
+import { stars } from '../generators/stars.js';
 
 const list = value => value ?? [];
 
 /** A flat-topped block. */
-function block(scene, points, z, color = 'marble') {
-  scene.surface('solid', triangulate(points), z, color);
+function block(scene, points, z, tone = 'marble') {
+  scene.surface('solid', triangulate(points), z, tone);
   scene.outline(points, z);
-}
-
-/** Mixes a cloud colour towards the ocean, so overlapping puffs stay flat. */
-function fade(color, opacity) {
-  const parts = c => [1, 3, 5].map(i => parseInt(palette[c].slice(i, i + 2), 16));
-  const ocean = parts('ocean');
-  return '#' + parts(color).map((v, i) =>
-    Math.round(ocean[i] + (v - ocean[i]) * opacity).toString(16).padStart(2, '0')).join('');
 }
 
 /**
@@ -124,21 +117,20 @@ const builders = {
     }
   },
 
-  /** Reflection of a cloud. Position and size are in screen units. */
-  cloud(scene, f) {
-    if (f.dark) {
-      scene.surface('clouds', puff(f), 0, 'deep');
-      return;
+  /** Reflections of the stars, all over the ocean. How many show depends on the hour. */
+  stars(scene, f) {
+    for (const { at, width, rank } of stars(f)) {
+      scene.surface('stars', triangulate(square(toWorld(at), width)), 0, 'star', rank);
     }
-    const { at: [x, y], size: [w, h], seed, opacity = 1 } = f;
-    scene.surface('clouds', puff(f), 0, fade('cloudShade', opacity));
-    // The lit part sits towards the light, on the left.
-    const lit = f.lit ?? { at: [x - w * 0.13, y - h * 0.03], size: [w * 0.75, h * 0.65], seed: seed + 1 };
-    scene.surface('clouds', puff(lit), 0, fade('cloudLight', opacity));
   },
 
-  clouds(scene, f) {
-    scatter(f).forEach(cloud => builders.cloud(scene, cloud));
+  /** Reflections of clouds: big white ones with a top and a bottom, and small shades. */
+  clouds(scene) {
+    for (const { at: [x, y], size: [w, h], shade } of scatter()) {
+      const cover = (tone, at, size) => scene.surface('clouds', puff(at, size), 0, tone);
+      cover(shade ? 'cloudShade' : 'cloudBottom', [x, y], [w, h]);
+      if (!shade) cover('cloudTop', [x - w * 0.13, y - h * 0.03], [w * 0.75, h * 0.65]);
+    }
   },
 };
 
@@ -177,8 +169,7 @@ function build(scene, feature, origin, meadows) {
   if (!builder) throw new Error(`Unknown feature type "${feature.type}"`);
   const [x, y] = feature.at ?? [0, 0];
   const here = {
-    // Clouds place themselves in screen units.
-    at: feature.type === 'cloud' ? [0, 0] : [origin.at[0] + x, origin.at[1] + y],
+    at: [origin.at[0] + x, origin.at[1] + y],
     z: origin.z + (feature.z ?? 0),
     id: [origin.id, feature.id ?? feature.type].filter(Boolean).join('/'),
   };

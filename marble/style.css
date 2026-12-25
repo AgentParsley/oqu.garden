@@ -4,7 +4,7 @@ html, body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #8ca5d2; /* palette.ocean, shown before the first frame */
+  background: #76b5e1; /* daytime water, shown before the first frame */
 }
 
 #view {

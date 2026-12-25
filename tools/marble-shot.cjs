@@ -13,6 +13,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 // `look` runs in the page; at() centres on a world point at pixels per unit.
 const at = (x, y, scale) => `(() => { const c = marble.camera; c.touched = true;
   c.center = [${x} - ${y}, ${x} + ${y}]; c.scale = ${scale}; marble.invalidate(); })()`;
+const hour = h => `marble.clock.hour = ${h}; marble.invalidate()`;
 const shots = {
   reference: { size: [1600, 1200] },
   iphone: { size: [393, 852], ratio: 3 },
@@ -22,8 +23,11 @@ const shots = {
   path: { size: [900, 900], look: at(-4, 8, 46) },
   later: { size: [1600, 1200], look: `marble.drift[0] = 60; marble.invalidate()` },
   corner: { size: [900, 900], look: at(28, -3, 34) },
-  evening: { size: [1000, 1000], look: `marble.light.angle = 60; marble.light.length = 3;
-    marble.node('sanctuary/fountain-great').lift = 0.75; ${at(-2, 2, 14)}` },
+  lift: { size: [1000, 1000], look: `marble.node('sanctuary/fountain-great').lift = 0.75; ${at(-2, 2, 14)}` },
+  dawn: { size: [1600, 1200], look: hour(6.5) },
+  golden: { size: [1600, 1200], look: hour(17.25) },
+  dusk: { size: [1600, 1200], look: hour(19) },
+  night: { size: [1600, 1200], look: hour(21.5) },
   far: { size: [1200, 900], look: at(0, 0, 3.5) },
 };
 
@@ -44,8 +48,13 @@ const shots = {
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio, reducedMotion: 'reduce' }); // Clouds hold still.
       page.on('pageerror', error => { failed = true; console.error(name, String(error)); });
       page.on('console', m => { if (m.type() === 'error') { failed = true; console.error(name, m.text()); } });
+      await page.addInitScript(() => { // The same clouds every time.
+        let n = 7;
+        Math.random = () => (n = n * 16807 % 2147483647) / 2147483647;
+      });
       await page.goto(`http://localhost:${server.address().port}/`);
       if (look) await page.evaluate(look);
+      await page.addStyleTag({ content: '#studio { display: none !important; }' });
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
       await page.screenshot({ path: path.join(out, `${name}.png`) });
       console.log(`${name}.png`);

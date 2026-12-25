@@ -19,18 +19,9 @@ export default {
 
   features: [
     // ── Ocean ────────────────────────────────────────────────────────────────
-    // Reflections, all carried by the same wind (engine/style.js). They pass under
-    // the islands. The scattered ones leave room for the six placed by hand.
-    { type: 'clouds', id: 'far-clouds', seed: 7, clear: [-82, -54, 78, 66] },
-
-    { type: 'cloud', at: [-48, 34.5], size: [26, 23], seed: 16004,
-      lit: { at: [-52.5, 33.5], size: [21, 15], seed: 16931 } },
-    { type: 'cloud', at: [9.5, 55], size: [25, 22], seed: 9201, opacity: 0.8,
-      lit: { at: [4, 54.5], size: [20, 13], seed: 10618 } },
-    { type: 'cloud', dark: true, at: [-51.5, 17.5], size: [9, 5], seed: 116215 },
-    { type: 'cloud', dark: true, at: [-36, 59.5], size: [10, 5], seed: 14478 },
-    { type: 'cloud', dark: true, at: [-21.5, 48], size: [12, 7], seed: 219 },
-    { type: 'cloud', dark: true, at: [31.5, 42], size: [9, 6], seed: 40755 },
+    // Reflections: they pass under the islands. Clouds are new on every visit.
+    { type: 'stars', seed: 3 },
+    { type: 'clouds' },
 
     // ── The island ───────────────────────────────────────────────────────────
     {

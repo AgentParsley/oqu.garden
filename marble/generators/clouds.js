@@ -1,7 +1,7 @@
 // Stepped cloud silhouettes on the integer screen lattice.
 
 import { fillLattice } from '../engine/geometry.js';
-import { hash, random } from './random.js';
+import { hash } from './random.js';
 
 const smooth = t => t * t * (3 - 2 * t);
 
@@ -14,8 +14,9 @@ function noise(seed, x, y) {
     mix(hash(seed, x0, y0 + 1), hash(seed, x0 + 1, y0 + 1), fx), fy);
 }
 
-/** Triangles for one puff: a lumpy ellipse. `at` and `size` are in screen units. */
-export function puff({ at: [cx, cy], size: [w, h], seed }) {
+/** Triangles for one puff: a lumpy ellipse, never the same twice. In screen units. */
+export function puff([cx, cy], [w, h]) {
+  const seed = Math.random() * 2 ** 32;
   const grain = Math.max(2.5, Math.min(w, h) / 3);
   const inside = (x, y) => {
     const dx = (x - cx) / (w / 2), dy = (y - cy) / (h / 2);
@@ -28,23 +29,23 @@ export function puff({ at: [cx, cy], size: [w, h], seed }) {
 
 /** Side of the square of sky that repeats forever, in screen units. */
 export const TILE = 600;
-const CELL = 60;
+const CELL = 50;
+const DENSITY = 0.75;
 
-/** Clouds sprinkled over one tile, at most one per cell, avoiding the `clear` box. */
-export function scatter({ seed, clear: [x0, y0, x1, y1], density = 0.55 }) {
+/** A new sky over one tile, at most one cloud per cell: { at, size, shade }[]. */
+export function scatter() {
   const clouds = [];
-  const half = TILE / CELL / 2;
-  for (let i = -half; i < half; i++) {
-    for (let j = -half; j < half; j++) {
-      const r = random(Math.floor(hash(seed, i, j) * 2 ** 32));
-      const at = [Math.round((i + r()) * CELL), Math.round((j + r()) * CELL)];
-      const pale = r() < 0.5;
-      const w = pale ? 18 + r() * 14 : 8 + r() * 6;
-      const size = [w, w * (0.55 + r() * 0.3)];
-      const [mx, my] = [size[0] * 0.8, size[1] * 0.8];
-      const blocked = at[0] > x0 - mx && at[0] < x1 + mx && at[1] > y0 - my && at[1] < y1 + my;
-      const cloud = { at, size, dark: !pale, opacity: 0.6 + r() * 0.4, seed: Math.floor(r() * 1e6) };
-      if (r() < density && !blocked) clouds.push(cloud);
+  const between = (low, high) => low + Math.random() * (high - low);
+  for (let x = -TILE / 2; x < TILE / 2; x += CELL) {
+    for (let y = -TILE / 2; y < TILE / 2; y += CELL) {
+      if (Math.random() > DENSITY) continue;
+      const shade = Math.random() < 0.5;
+      const width = shade ? between(8, 14) : between(18, 32);
+      clouds.push({
+        at: [Math.round(x + between(0, CELL)), Math.round(y + between(0, CELL))],
+        size: [width, width * between(0.55, 0.85)],
+        shade,
+      });
     }
   }
   return clouds;
