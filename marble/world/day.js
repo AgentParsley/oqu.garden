@@ -29,7 +29,7 @@ export default {
     amount: 0.45,    // 1 is one every 50 seconds in every 7 by 7 screen units
     smallest: 1.5,   // width when it has faded, in world units; small ones are more common
     largest: 4.05,
-    speed: 0.75,     // world units a second, from the centre outwards
+    speed: 1.5,      // world units a second, from the centre outwards; also of rings on the ground
   },
 
   // A moment begins at hour `from`, after blending in during the hour before.

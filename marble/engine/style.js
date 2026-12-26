@@ -10,7 +10,8 @@ export const wind = {
 export const heights = {
   island: 0.75,      // above the ocean, which is z = 0
   fragment: 0.375,
-  low: 0.375,        // small rims, tabs, water held in raised basins
+  step: 0.375,       // walls grow by this; full water stands this far below the rim
+  low: 0.375,        // small rims, tabs
   high: 0.75,        // monumental rims
   stone: 0.125,
   flower: 0.375,
@@ -23,4 +24,10 @@ export const sizes = {
   stud: 0.25,
   studSpacing: 2,    // dots in the grass sit on even coordinates
   borderInset: 1,    // engraved line running around an island
+};
+
+// What tapping does. Mutable at runtime.
+export const water = {
+  fill: 3,           // seconds until a container is full, whatever its size
+  clear: 0.4,        // share of the full depth below which water is see-through
 };

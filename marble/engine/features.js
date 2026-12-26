@@ -14,8 +14,8 @@ import { sprinkle } from '../generators/sprinkle.js';
 const list = value => value ?? [];
 
 /** A flat-topped block. */
-function block(scene, points, z, tone = 'marble') {
-  scene.surface('solid', triangulate(points), z, tone);
+function block(scene, points, z, tone = 'marble', list = 'solid') {
+  scene.surface(list, triangulate(points), z, tone);
   scene.outline(points, z);
 }
 
@@ -47,11 +47,12 @@ function border(scene, corners, z) {
 
 const builders = {
   /** Slab of marble. outline: [x, y, mark?][]; border: false to leave it plain. */
-  island(scene, f, { at, z }) {
+  island(scene, f, { at, z, id }) {
     const corners = f.outline.map(([x, y, mark]) => [x + at[0], y + at[1], mark]);
     const top = z + (f.height ?? heights.island);
     scene.surface('ground', triangulate(corners.map(([x, y]) => [x, y])), top, 'marble');
     scene.outline(corners, top);
+    scene.islands.push({ id, outline: corners.map(([x, y]) => [x, y]) });
     if (f.border !== false) border(scene, corners, top);
     return top;
   },
@@ -72,22 +73,31 @@ const builders = {
 
   /**
    * A walled pool. Shape: `size` (square) or `outline`.
-   *   height  top of the wall          level  surface inside
-   *   fill    'water' | 'grass'        tabs   low buttresses, [x, y, width?][]
+   *   height  top of the wall
+   *   fill    'grass' for a planter; otherwise it is empty and can be filled with water
+   *   tabs    low buttresses outside, [x, y, width?][]
    *   pads    dry squares inside, [x, y][], level with the wall
-   *   sunk    opens a dry hole in the pool this basin stands in
+   * Its floor is two steps below the wall, so that of a low one is dug into the ground.
    */
   basin(scene, f, { at, z }) {
     const outer = wound(translate(f.outline ?? square([0, 0], f.size), at));
     const inner = inset(outer, sizes.rim);
     const top = z + (f.height ?? heights.low);
-    const level = f.level ?? 0;
     const floor = triangulate(inner);
 
     list(f.tabs).forEach(([x, y, width = sizes.tab]) =>
       block(scene, translate(square([x, y], width), at), z + heights.low));
-    if (f.sunk) scene.surface('dig', floor, z, 'water');
-    scene.surface(f.sunk ? 'solid' : 'pool', floor, z + level, f.fill ?? 'water');
+    const bottom = top - 2 * heights.step;
+    scene.surface('floor', floor, bottom, f.fill ?? 'basin');
+    if (f.fill) {
+      scene.planters.push({ node: scene.nodes.at(-1), outer, inner });
+    } else {
+      scene.surface('water', floor, bottom, 'water');
+      scene.containers.push({
+        node: scene.nodes.at(-1), outer, inner, depth: heights.step,
+        filling: false, time: 0, rise: 0, opacity: 0, // See water.js.
+      });
+    }
     scene.surface('solid', frame(outer, sizes.rim), top, 'marble');
     scene.outline(outer, top);
     scene.outline(inner, top);
@@ -95,12 +105,13 @@ const builders = {
   },
 
   /** Loose marble squares in the ocean: [x, y, width][]. Wide ones are engraved. */
-  fragments(scene, f, { at, z }) {
+  fragments(scene, f, { at, z, id }) {
     const top = z + (f.height ?? heights.fragment);
     for (const [x, y, width] of f.items) {
       const shape = translate(square([x, y], width), at);
-      block(scene, shape, top);
-      if (width >= 1.9) scene.surface('solid', stroke(inset(shape, 0.5), sizes.engraving), top, 'engraving');
+      block(scene, shape, top, 'marble', 'ground');
+      scene.islands.push({ id, outline: shape });
+      if (width >= 1.9) scene.surface('ground', stroke(inset(shape, 0.5), sizes.engraving), top, 'engraving');
     }
   },
 

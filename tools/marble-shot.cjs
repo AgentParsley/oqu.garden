@@ -24,6 +24,14 @@ const shots = {
   later: { size: [1600, 1200], look: `marble.drift[0] = 60; marble.invalidate()` },
   corner: { size: [900, 900], look: at(28, -3, 34) },
   lift: { size: [1000, 1000], look: `marble.node('sanctuary/fountain-great').lift = 0.75; ${at(-2, 2, 14)}` },
+  // Taps, each with the seconds that pass after it.
+  watered: { size: [900, 900], look: `for (const [x, y, seconds] of [[-12, -4, 1.2], [-13, 9, 0.7], [-5, 1, 0.8], [-16, 13, 0.4]]) {
+    marble.water.tap([x, y], 0); marble.water.update(seconds);
+  } ${at(-10, 0, 30)}` },
+  rings: { size: [900, 900], look: `for (const [x, y, seconds] of [[26, -5, 0.5], [30, 6, 0.5], [15, 9, 0.2], [11, 3, 0.8]]) {
+    marble.water.tap([x, y], 0); marble.water.update(seconds);
+  } ${at(17, 2, 24)}` },
+  full: { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.invalidate()` },
   ripples: { size: [393, 852], ratio: 3, look: `marble.clock.seconds = 100; marble.invalidate()` },
   dawn: { size: [1600, 1200], look: hour(6.5) },
   golden: { size: [1600, 1200], look: hour(17.25) },

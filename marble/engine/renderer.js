@@ -10,12 +10,11 @@
 
 import { LISTS, VERTEX } from './scene.js';
 import { TONES } from './day.js';
-import { toWorld } from './geometry.js';
+import { contains, edges, toWorld } from './geometry.js';
 import { TILE } from '../generators/clouds.js';
 
 const STRIDE = VERTEX * 4;
-// Stencil bits.
-const SHADOWED = 1, DUG = 2;
+const SHADOWED = 1;   // In the stencil buffer.
 
 const COMMON = `#version 300 es
   precision highp float;
@@ -31,10 +30,45 @@ const SURFACE_VERTEX = `${COMMON}
   layout(location = 0) in vec3 aPosition;
   layout(location = 1) in vec2 aTone;   // index, unused
   uniform vec4 uTones[${TONES.length}];
+  uniform float uOpacity;
   out vec4 vColor;
   void main() {
     vColor = uTones[int(aTone.x)];
+    vColor.a *= uOpacity;
     gl_Position = project(toScreen(aPosition.xy), aPosition.z + uMove.z);
+  }`;
+
+// Rings of water, see water.js: all that is a certain distance away from an outline, measured
+// along x and y so that corners stay square. Notches close as it spreads.
+const RING_EDGES = 32;
+const RING_VERTEX = `${COMMON}
+  uniform vec4 uArea;                     // smallest and largest x and y
+  out vec2 vPoint;
+  void main() {
+    vPoint = vec2(gl_VertexID % 2 == 0 ? uArea.x : uArea.z, gl_VertexID < 2 ? uArea.y : uArea.w);
+    gl_Position = project(toScreen(vPoint), 0.0);
+  }`;
+
+const RING_FRAGMENT = `#version 300 es
+  precision highp float;
+  uniform vec4 uEdges[${RING_EDGES}];     // smallest and largest x and y of each
+  uniform int uCount;
+  uniform float uReach;
+  uniform vec4 uColor;
+  in vec2 vPoint;
+  out vec4 color;
+  const float STROKE = 0.25;
+  void main() {
+    float away = 1e6;
+    for (int i = 0; i < uCount; i++) {
+      vec2 d = max(uEdges[i].xy - vPoint, vPoint - uEdges[i].zw);
+      away = min(away, max(max(d.x, d.y), 0.0));
+    }
+    float pixel = length(vec2(dFdx(vPoint.x), dFdy(vPoint.x)));
+    float outer = max(uReach, STROKE / 2.0), inner = uReach - STROKE;
+    float opacity = clamp((outer - away) / pixel + 0.5, 0.0, 1.0) * uColor.a;
+    if (inner > 0.0) opacity *= clamp((away - inner) / pixel + 0.5, 0.0, 1.0);
+    color = vec4(uColor.rgb * opacity, opacity);
   }`;
 
 // Stars and ripples. Everything that differs between them is made from their rank.
@@ -63,8 +97,8 @@ const STAR_VERTEX = `${SPOT}
 
 const RIPPLE_VERTEX = `${SPOT}
   // All 24 vertices are at the centre. uOut.z: seconds. uLook: smallest, largest, speed.
-  const float EVERY = 50.0;               // seconds until the next one in the same place
   const float STROKE = 0.25;
+  const float EVERY = 50.0;               // seconds until the next one in the same place
   void main() {
     float size = mix(uLook.x, uLook.y, vary(313.0) * vary(313.0));
     // None at second 0, so the water is empty when motion is reduced.
@@ -127,6 +161,7 @@ export class Renderer {
     this.surface = this.#program(SURFACE_VERTEX, FRAGMENT);
     this.star = this.#program(STAR_VERTEX, FRAGMENT);
     this.ripple = this.#program(RIPPLE_VERTEX, FRAGMENT);
+    this.ring = this.#program(RING_VERTEX, RING_FRAGMENT);
     this.shadow = this.#program(SHADOW_VERTEX, FRAGMENT);
     this.veil = this.#program(VEIL_VERTEX, FRAGMENT);
     this.empty = gl.createVertexArray();
@@ -145,9 +180,10 @@ export class Renderer {
 
   /**
    * `lighting` comes from day.js. `drift` is how far the wind has carried the clouds,
-   * in screen units; `seconds` makes the ripples grow, `pulses` the stars twinkle.
+   * in screen units; `seconds` makes the ripples grow, `pulses` the stars twinkle. `rings`
+   * come from water.js.
    */
-  render(camera, { tones, shadow, stars, ripples }, drift, { seconds, pulses }) {
+  render(camera, { tones, shadow, stars, ripples }, drift, { seconds, pulses }, rings) {
     const { gl, canvas } = this;
     const [cx, cy] = camera.center;
     const view = [cx, cy, 2 * camera.scale / camera.width, -2 * camera.scale / camera.height];
@@ -178,32 +214,45 @@ export class Renderer {
     spots('stars', this.star, tones.star, stars, pulses, [stars.dimmest, stars.brightest, 0]);
     this.#use(this.surface, view);
     gl.uniform4fv(this.surface.uTones, TONES.flatMap(name => tones[name]));
+    gl.uniform1f(this.surface.uOpacity, 1);
     this.#drawSky('clouds', this.surface, camera, drift);
     spots('ripples', this.ripple, tones.ripple, ripples, seconds, [ripples.smallest, ripples.largest, ripples.speed]);
+    this.#drawRings(rings.filter(({ island }) => !island), view, tones.ripple);
+
+    // Islands, each marked by its number, so that rings on the ground stay on their own.
     this.#use(this.surface, view);
     gl.disable(gl.BLEND);
-
-    // Mark cut areas, then draw ground and pools around them.
-    gl.enable(gl.STENCIL_TEST);
-    gl.colorMask(false, false, false, false);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-    gl.stencilFunc(gl.ALWAYS, DUG, 0xff);
-    this.#draw('dig', this.surface);
-    gl.colorMask(true, true, true, true);
     gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+    const { islands, nodes } = this.scene;
+    const ids = [...new Set(islands.map(({ id }) => id))];
+    ids.forEach((id, i) => {
+      gl.stencilFunc(gl.ALWAYS, i + 1, 0xff);
+      this.#draw('ground', this.surface, nodes.filter(node => `${node.id}/`.startsWith(`${id}/`)));
+    });
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-    gl.stencilFunc(gl.EQUAL, 0, DUG);
-    this.#draw('ground', this.surface);
-    this.#draw('pool', this.surface);
-    gl.stencilFunc(gl.ALWAYS, 0, 0xff);
-    this.#draw('solid', this.surface);
+    ids.forEach((id, i) => {
+      gl.stencilFunc(gl.EQUAL, i + 1, 0xff);
+      this.#drawRings(rings.filter(ring => ring.island?.id === id), view, tones.water);
+    });
+    gl.disable(gl.BLEND);
+    gl.disable(gl.STENCIL_TEST);
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    // What stands on the ground also covers the rings.
+    this.#use(this.surface, view);
+    this.#drawStructures(rings, view, tones.water);
 
     // Mark shadowed samples.
+    gl.enable(gl.STENCIL_TEST);
     this.#use(this.shadow, view);
     gl.uniform2f(this.shadow.uLight, ...shadow.reach);
     gl.colorMask(false, false, false, false);
     gl.depthMask(false);
-    gl.stencilMask(SHADOWED);
     gl.stencilFunc(gl.ALWAYS, SHADOWED, 0xff);
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
     this.#draw('shadow', this.shadow);
@@ -212,7 +261,7 @@ export class Renderer {
     gl.colorMask(true, true, true, true);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
-    gl.stencilFunc(gl.EQUAL, SHADOWED, SHADOWED);
+    gl.stencilFunc(gl.EQUAL, SHADOWED, 0xff);
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     gl.useProgram(this.veil.program);
     gl.uniform4f(this.veil.uColor, ...shadow.color, shadow.opacity);
@@ -244,8 +293,70 @@ export class Renderer {
     this.gl.uniform4f(program.uView, ...view);
   }
 
+  /** `within`: a square to stay in, otherwise the island of each ring. */
+  #drawRings(rings, view, color, within) {
+    if (!rings.length) return;
+    const { gl, ring } = this;
+    this.#use(ring, view);
+    gl.uniform3f(ring.uMove, 0, 0, 0);
+    gl.bindVertexArray(this.empty);
+    const box = points => [0, 1].map(axis => Math.min(...points.map(p => p[axis])))
+      .concat([0, 1].map(axis => Math.max(...points.map(p => p[axis]))));
+    for (const { from, island, reach, opacity } of rings) {
+      const margin = reach + 1, [x0, y0, x1, y1] = box(from);
+      // Ends at the edge of its island, so that it stays on one fragment.
+      const [left, top, right, bottom] = within || island ? box(within ?? island.outline) : [-1e6, -1e6, 1e6, 1e6];
+      gl.uniform4f(ring.uArea, Math.max(x0 - margin, left), Math.max(y0 - margin, top),
+        Math.min(x1 + margin, right), Math.min(y1 + margin, bottom));
+      gl.uniform4fv(ring.uEdges, edges(from).flatMap(box));
+      gl.uniform1i(ring.uCount, from.length);
+      gl.uniform1f(ring.uReach, reach);
+      gl.uniform4f(ring.uColor, ...color.slice(0, 3), color[3] * opacity);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+
+  /** Everything that stands on the ground, in data order because each floor cuts through what is there. */
+  #drawStructures(rings, view, blue) {
+    const { gl, scene: { nodes, containers, planters }, surface } = this;
+    const hasFloor = ({ ranges: { floor: [from, to] } }) => to > from;
+    let start = 0;
+    while (start < nodes.length) {
+      let end = start + 1;
+      while (end < nodes.length && !hasFloor(nodes[end])) end++;
+      const group = nodes.slice(start, end), [first] = group;
+      gl.depthFunc(gl.ALWAYS);
+      this.#draw('floor', surface, group);
+      gl.depthFunc(gl.GREATER);
+      const planter = planters.find(({ node }) => node === first);
+      if (planter && rings.length) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        // Those of a container only go outwards, not to a planter inside it.
+        const near = rings.filter(({ island, from }) => island && !contains(from, planter.inner[0]));
+        this.#drawRings(near, view, blue, planter.inner);
+        gl.disable(gl.BLEND);
+        gl.enable(gl.DEPTH_TEST);
+        this.#use(surface, view);
+      }
+      this.#draw('solid', surface, group);
+      const water = containers.find(({ node, rise }) => node === first && rise > 0);
+      if (water) {
+        const { ranges: { water: [from, to] }, shift, lift } = first;
+        gl.enable(gl.BLEND);
+        gl.bindVertexArray(this.vaos.water);
+        gl.uniform3f(surface.uMove, ...shift, lift + water.rise);
+        gl.uniform1f(surface.uOpacity, water.opacity);
+        gl.drawArrays(gl.TRIANGLES, from, to - from);
+        gl.uniform1f(surface.uOpacity, 1);
+        gl.disable(gl.BLEND);
+      }
+      start = end;
+    }
+  }
+
   /** Draws one list, batching neighbouring nodes that have not been moved. */
-  #draw(name, program) {
+  #draw(name, program, nodes = this.scene.nodes) {
     const { gl } = this;
     gl.bindVertexArray(this.vaos[name]);
     let first = 0, end = 0;
@@ -255,7 +366,7 @@ export class Renderer {
         gl.drawArrays(gl.TRIANGLES, first, end - first);
       }
     };
-    for (const { ranges, shift, lift } of this.scene.nodes) {
+    for (const { ranges, shift, lift } of nodes) {
       const [from, to] = ranges[name];
       if (from === to) continue;
       if (shift[0] || shift[1] || lift) {
@@ -263,6 +374,9 @@ export class Renderer {
         [first, end] = [from, to];
         flush(...shift, lift);
         first = to;
+      } else if (from !== end) { // Something in between is not in `nodes`.
+        flush(0, 0, 0);
+        first = from;
       }
       end = to;
     }
@@ -283,7 +397,7 @@ export class Renderer {
     }
     gl.linkProgram(program);
     const uniforms = {};
-    for (const name of ['uView', 'uMove', 'uLight', 'uColor', 'uTones', 'uOut', 'uLook']) {
+    for (const name of ['uView', 'uMove', 'uLight', 'uColor', 'uTones', 'uOpacity', 'uOut', 'uLook', 'uArea', 'uEdges', 'uCount', 'uReach']) {
       uniforms[name] = gl.getUniformLocation(program, name);
     }
     return { program, ...uniforms };

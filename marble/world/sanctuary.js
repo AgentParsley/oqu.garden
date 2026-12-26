@@ -104,8 +104,8 @@ export default {
           tabs: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * 1.0625, y * 1.0625, 0.875]),
         })),
         {
-          type: 'basin', id: 'fountain-great', at: [-11, -5], size: 4, height: 0.75, level: 0.375,
-          tabs: [[-2, 2], [2, -2]], pads: [[0, 0]],
+          type: 'basin', id: 'fountain-great', at: [-11, -5], size: 4, height: 0.75,
+          tabs: [[-2.0625, 2.0625, 0.875], [2.0625, -2.0625, 0.875]], pads: [[0, 0]],
         },
 
         // ── Pebble path ─────────────────────────────────────────────────────
@@ -116,8 +116,8 @@ export default {
         pool('lower-north', [-3, 15]),
         pool('lower-south', [1, 19]),
         {
-          type: 'basin', id: 'fountain-lower', at: [-1, 17], size: 3, height: 0.75, level: 0.375,
-          tabs: [[-1.5, 1.5], [1.5, -1.5]], pads: [[0, 0]],
+          type: 'basin', id: 'fountain-lower', at: [-1, 17], size: 3, height: 0.75,
+          tabs: [[-1.5625, 1.5625, 0.875], [1.5625, -1.5625, 0.875]], pads: [[0, 0]],
         },
 
         // ── The cross ───────────────────────────────────────────────────────
@@ -126,7 +126,7 @@ export default {
         pool('cross-west', [7, 9]),
         pool('cross-east', [15, 1]),
         {
-          type: 'basin', id: 'fountain-cross', at: [11, 5], height: 0.75, level: 0.375,
+          type: 'basin', id: 'fountain-cross', at: [11, 5], height: 0.75,
           outline: [
             [-3.5, -3.5], [-0.5, -3.5], [-0.5, -2.5], [0.5, -2.5], [0.5, -3.5], [3.5, -3.5],
             [3.5, -0.5], [2.5, -0.5], [2.5, 0.5], [3.5, 0.5], [3.5, 3.5], [0.5, 3.5],
@@ -137,13 +137,13 @@ export default {
         },
         {
           type: 'basin', id: 'fountain-cross-heart', at: [11, 5], size: 2.5, height: 0.75,
-          fill: 'grass', sunk: true,
+          fill: 'grass',
         },
 
         // ── Corner well ─────────────────────────────────────────────────────
         {
-          type: 'basin', id: 'fountain-corner', at: [24, -3], size: 2, height: 0.75, level: 0.375,
-          tabs: [[-1, 0], [0, -1], [1, 0], [0, 1]],
+          type: 'basin', id: 'fountain-corner', at: [24, -3], size: 2, height: 0.75,
+          tabs: [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([x, y]) => [x * 1.0625, y * 1.0625, 0.875]),
         },
       ],
     },

@@ -4,10 +4,10 @@
 //   stars   reflections in the ocean, under the clouds
 //   clouds  the same, carried by the wind
 //   ripples square outlines growing on the ocean, each stored as 24 copies of its centre
-//   dig     not visible; cuts holes into `ground` and `pool`
 //   ground  island tops and things painted on them
-//   pool    what fills a basin
+//   floor   bottom of a basin; cuts through everything that comes earlier in the data
 //   solid   everything else
+//   water   what a basin can be filled with, lying on its floor
 // plus `shadow`: walls that cast shadows.
 
 import { TONES } from './day.js';
@@ -19,12 +19,15 @@ const LAYER = 2e-5;
 /** Numbers per vertex: position and tone, or see `spot` and `walls`. */
 export const VERTEX = 5;
 
-export const LISTS = ['stars', 'clouds', 'ripples', 'dig', 'ground', 'pool', 'solid', 'shadow'];
+export const LISTS = ['stars', 'clouds', 'ripples', 'ground', 'floor', 'solid', 'water', 'shadow'];
 
 export class Scene {
   constructor() {
     this.lists = Object.fromEntries(LISTS.map(name => [name, []]));
     this.nodes = [];       // One per feature, in data order.
+    this.islands = [];     // { id, outline }: ground that rings can spread on. Loose fragments share an id.
+    this.planters = [];    // { node, outer, inner }: basins of grass, which is ground too.
+    this.containers = [];  // Basins that can be filled, see features.js.
     this.order = 0;
   }
 
@@ -66,7 +69,7 @@ export class Scene {
 
   /** Whether any structure built so far stands on part of this convex shape. */
   covers(shape) {
-    return ['pool', 'solid'].some(name => {
+    return ['floor', 'solid'].some(name => {
       const list = this.lists[name];
       for (let i = 0; i < list.length; i += 3 * VERTEX) {
         if (overlap(shape, [0, 1, 2].map(n => n * VERTEX).map(v => [list[i + v], list[i + v + 1]]))) return true;

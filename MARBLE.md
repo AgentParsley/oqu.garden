@@ -55,9 +55,10 @@ Sanctuary, is a reconstruction of it.
 | `engine/features.js` | The vocabulary: turns each feature type into geometry |
 | `engine/geometry.js` | Pure 2D helpers: insets, strokes, triangulation, lattice fill |
 | `engine/scene.js` | Collects triangles and shadow-casting walls, grouped into nodes |
+| `engine/water.js` | What a tap does: fills a container or makes a ring |
 | `engine/renderer.js` | WebGL2 drawing and shadows |
-| `engine/style.js` | The other artistic constants: wind, heights, sizes |
-| `engine/camera.js` | Pan, pinch, wheel, glide, initial framing |
+| `engine/style.js` | The other artistic constants: wind, heights, sizes, water |
+| `engine/camera.js` | Pan, pinch, wheel, glide, tap, initial framing |
 | `generators/` | Random clouds; seeded stars and ripples, pebble paths, flowers |
 | `studio/` | Design tools, plugged in when needed |
 
@@ -96,7 +97,19 @@ under a bridge. A deliberate simplification.
 
 **Coplanar surfaces**: whatever comes later in the data lies on top.
 
-**Digging**: a basin with `sunk` opens a dry hole in the ground and in any pool it stands in.
+**Containers** start empty. Walls grow in steps of 0.375 (`heights.step`): a floor is two steps
+below its wall, and full water one step below, so higher basins hold higher water. Floors cut
+through whatever comes earlier in the data, so a low basin is dug into the ground and a basin can
+stand inside another. Tabs should end where the inside begins, or the floor cuts them.
+
+**Tapping** a container fills it, always level, in the same time whatever its size; tapping it again
+changes nothing. Every tap also makes a ripple, at the same speed as those that come by themselves
+(`ripples` in `world/day.js`). In the ocean it is pale, has the same random sizes and passes under
+islands. On marble, loose fragments included, it is blue, always the largest size, passes under
+structures and ends at the shore. It starts as a point, or with the outer shape of the container
+that was tapped. Planters are ground, not containers: ripples show on their grass, and one inside a
+container does not fill it.
+Dragging only ever moves the camera.
 
 **Clouds** are reflections in the ocean: drawn first, so islands cover them, and they never cast
 shadows. **Stars** are reflections too, behind the clouds. The whole sky is one repeating tile (`TILE` in `generators/clouds.js`) moved by `wind`.
@@ -167,15 +180,14 @@ time stands still until play is pressed.
 
 ## State and next steps
 
-Done: engine, Sanctuary, drifting clouds, pan and zoom, day and night with stars and ripples. The studio is
-there when colours need work. No simulation or interaction with the world yet.
+Done: engine, Sanctuary, drifting clouds, pan and zoom, day and night with stars and ripples, tapping
+to fill containers and make rings. The studio is there when colours need work.
 
 Promising next:
-1. Water: fill levels per basin, overflow downhill, spill into the ocean.
-2. Touch: find the node under a finger; the first fountain that answers.
-3. Grass that grows outwards from water, later (`fillLattice` is ready for it).
-4. Generative architecture, designed together with the owner (see the decisions below).
-5. Islands expanding towards neighbouring ones.
+1. Things that answer to water: a fountain that wakes when full, flowers that open.
+2. Grass that grows outwards from water, later (`fillLattice` is ready for it).
+3. Generative architecture, designed together with the owner (see the decisions below).
+4. Islands expanding towards neighbouring ones.
 
 ## Decisions so far
 
@@ -188,6 +200,8 @@ Promising next:
 - Colours are designed with templates and sliders in the running world, not free colour pickers.
   Tools are plugged in and out by a code change, never by a query parameter.
 
+- Simulated water (press and hold to pour, flowing, spilling over) was built and dropped: it
+  worked, but was unsatisfying. One tap with one clear result is better. No overflowing.
 - No decorative water lines. The original's thin channels were removed on purpose.
 - No thin framed rectangles as structures; walls should have some body.
 - Grass is authored for now, not grown. Its dots are automatic: one on every even coordinate,

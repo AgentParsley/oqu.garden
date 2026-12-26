@@ -1,14 +1,20 @@
 // Pan and zoom. The camera works in unscaled screen units (see geometry.js);
 // `scale` is CSS pixels per unit.
 
+import { toWorld } from './geometry.js';
+
+const SLACK = 8;            // Pixels a finger may move and still tap.
+
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 export class Camera {
-  /** `view` comes from world data: { center, fit: [w, h], focus: [x0, y0, x1, y1], bounds } */
-  constructor(canvas, view, onChange) {
+  /** `view` comes from world data: { center, fit: [w, h], focus: [x0, y0, x1, y1], bounds }.
+   * `onTap` gets a world point. */
+  constructor(canvas, view, onChange, onTap) {
     this.canvas = canvas;
     this.view = view;
     this.onChange = onChange;
+    this.onTap = onTap;
     this.touched = false;       // Keep reframing on resize until the visitor moves.
     this.velocity = [0, 0];
     this.center = [0, 0];
@@ -65,6 +71,14 @@ export class Camera {
     this.panBy(0, 0);
   }
 
+  /** World point under a CSS pixel. */
+  under([px, py]) {
+    return toWorld([
+      this.center[0] + (px - this.width / 2) / this.scale,
+      this.center[1] + (py - this.height / 2) / this.scale,
+    ]);
+  }
+
   /** Advances the glide after a flick. */
   update(seconds) {
     if (this.pointers.size || Math.hypot(...this.velocity) < 8) {
@@ -80,6 +94,7 @@ export class Camera {
     const { canvas } = this;
     const pointers = this.pointers = new Map();
     let lastMove = 0;
+    let press = null;           // Where a single finger went down, while it may be a tap.
 
     // One finger pans; two pan and zoom around their midpoint.
     const grip = () => {
@@ -92,9 +107,11 @@ export class Camera {
       canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, [e.clientX, e.clientY]);
       this.velocity = [0, 0];
+      press = pointers.size === 1 && e.button === 0 ? [e.clientX, e.clientY] : null;
     });
     canvas.addEventListener('pointermove', e => {
       if (!pointers.has(e.pointerId)) return;
+      if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > SLACK) press = null;
       const before = grip();
       pointers.set(e.pointerId, [e.clientX, e.clientY]);
       const after = grip();
@@ -116,6 +133,11 @@ export class Camera {
     const release = e => {
       if (!pointers.delete(e.pointerId)) return;
       if (pointers.size || e.timeStamp - lastMove > 60) this.velocity = [0, 0];
+      if (press && e.type === 'pointerup') {
+        this.velocity = [0, 0];
+        this.onTap(this.under([e.clientX, e.clientY]));
+      }
+      press = null;
       this.onChange();
     };
     canvas.addEventListener('pointerup', release);
