@@ -56,10 +56,11 @@ Sanctuary, is a reconstruction of it.
 | `engine/geometry.js` | Pure 2D helpers: insets, strokes, triangulation, lattice fill |
 | `engine/scene.js` | Collects triangles and shadow-casting walls, grouped into nodes |
 | `engine/water.js` | What a tap does: fills a container or makes a ring |
+| `engine/grass.js` | Unfolds grass once its fountain is full |
 | `engine/renderer.js` | WebGL2 drawing and shadows |
 | `engine/style.js` | The other artistic constants: wind, heights, sizes, water |
 | `engine/camera.js` | Pan, pinch, wheel, glide, tap, initial framing |
-| `generators/` | Random clouds; seeded stars and ripples, pebble paths, flowers |
+| `generators/` | Random clouds; seeded stars and ripples, grass, pebble paths, flowers |
 | `studio/` | Design tools, plugged in when needed |
 
 **Colour** has two layers. Geometry stores a tone (`TONES` in `engine/day.js`), never a colour.
@@ -111,6 +112,15 @@ that was tapped. Planters are ground, not containers: ripples show on their gras
 container does not fill it.
 Dragging only ever moves the camera.
 
+**Grass** grows from a fountain once *all* of its containers are full; the basins of each are listed in
+`around` in the data. Its planters turn green first. Then lines on its edge push points
+outwards into 45-90-45 triangles, each half a cell of the screen lattice (`generators/meadow.js`).
+One uneven distance, made with smooth noise, decides both where it ends and when each point is
+reached, so at every moment it looks like a smaller finished patch. Neighbouring points take turns
+and gaps fill before they close: no jagged edges or holes on the way. Shape and order are random, new on every visit, and made at the start: every triangle is already in the
+buffers, folded up, and only its tip moves. Pace and reach are `grass` in `engine/style.js`.
+It ignores the pebble path for now.
+
 **Clouds** are reflections in the ocean: drawn first, so islands cover them, and they never cast
 shadows. **Stars** are reflections too, behind the clouds. The whole sky is one repeating tile (`TILE` in `generators/clouds.js`) moved by `wind`.
 
@@ -139,8 +149,9 @@ defined, in `engine/features.js`.
 - Outlines must not cross themselves.
 - Prefer composing existing types. Add a type when the idea is new, not the arrangement.
 
-**Seeds**: every generated feature has its own, so changing one never disturbs another. Only
-clouds use `Math.random`: the owner wants a new sky on every visit. Changing a generator changes everything made with it: look at the result.
+**Random or seeded**: the owner wants generated things to be new on every visit, as clouds and grass
+are (`Math.random`), so judge many outcomes and not one. The older ones, such as pebbles and stars, still
+have a seed each, so changing one never disturbs another. Changing a generator changes everything made with it: look at the result.
 Seeds in Sanctuary were found by searching for the closest match to the reference.
 
 ## Running and looking
@@ -181,11 +192,12 @@ time stands still until play is pressed.
 ## State and next steps
 
 Done: engine, Sanctuary, drifting clouds, pan and zoom, day and night with stars and ripples, tapping
-to fill containers and make rings. The studio is there when colours need work.
+to fill containers and make rings, grass that grows from full fountains. The studio is there when colours need work.
 
 Promising next:
-1. Things that answer to water: a fountain that wakes when full, flowers that open.
-2. Grass that grows outwards from water, later (`fillLattice` is ready for it).
+1. Tune the pace of the grass with the owner.
+2. Things that answer to water: flowers that open. They are away for now; their code stays, and
+   their line in `world/sanctuary.js` is commented out.
 3. Generative architecture, designed together with the owner (see the decisions below).
 4. Islands expanding towards neighbouring ones.
 
@@ -204,8 +216,10 @@ Promising next:
   worked, but was unsatisfying. One tap with one clear result is better. No overflowing.
 - No decorative water lines. The original's thin channels were removed on purpose.
 - No thin framed rectangles as structures; walls should have some body.
-- Grass is authored for now, not grown. Its dots are automatic: one on every even coordinate,
-  the original game's grid, but only where a whole dot shows.
+- The island starts dry and without grass. Where there is no fountain, nothing grows.
+- Growing grass is as calm in outline as finished grass. Finished grass is slightly wild, not perfect.
+- Grass dots are automatic: one on every even coordinate,
+  the original game's grid, but only where a whole dot shows, once there is grass all around it.
 - Clouds are reflections, so they pass under islands. They drift right for now, and
   their tops lean the way the wind blows. No spikes,
   parts joined at a point, square corners or long straight edges. Now and then a tiny puff floats

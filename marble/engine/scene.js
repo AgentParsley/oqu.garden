@@ -25,9 +25,11 @@ export class Scene {
   constructor() {
     this.lists = Object.fromEntries(LISTS.map(name => [name, []]));
     this.nodes = [];       // One per feature, in data order.
-    this.islands = [];     // { id, outline }: ground that rings can spread on. Loose fragments share an id.
-    this.planters = [];    // { node, outer, inner }: basins of grass, which is ground too.
+    this.islands = [];     // { id, outline, inner }: ground that rings can spread on; grass stays within `inner`. Loose fragments share an id.
+    this.planters = [];    // { node, outer, inner, shoots }: basins of grass, which is ground too.
     this.containers = [];  // Basins that can be filled, see features.js.
+    this.meadows = [];     // { containers, shoots, time }: grass that waits for its containers, see grass.js.
+    this.changed = {};     // Numbers of each list that the renderer has to send again: [from, to].
     this.order = 0;
   }
 
@@ -48,6 +50,31 @@ export class Scene {
     if (index < 0) throw new Error(`Unknown tone "${tone}"`);
     const height = z + this.order++ * LAYER;
     for (const [x, y] of triangles) this.lists[list].push(x, y, height, index, 0);
+  }
+
+  /**
+   * A surface that starts folded up and unfolds in parts. parts: { from, to, start }[], where
+   * `from` and `to` are the points of the same triangles. Returns them, ready for `unfold`.
+   */
+  folded(list, parts, z, tone) {
+    let index = this.lists[list].length;
+    this.surface(list, parts.flatMap(({ from }) => from), z, tone);
+    return parts.map(part => {
+      const shoot = { ...part, list, index };
+      index += part.from.length * VERTEX;
+      return shoot;
+    });
+  }
+
+  /** Moves a part to somewhere between folded (0) and unfolded (1). */
+  unfold({ list, index, from, to }, amount) {
+    from.forEach((p, i) => {
+      for (const axis of [0, 1]) {
+        this.lists[list][index + i * VERTEX + axis] = p[axis] + (to[i][axis] - p[axis]) * amount;
+      }
+    });
+    const [first, last] = this.changed[list] ?? [Infinity, 0];
+    this.changed[list] = [Math.min(first, index), Math.max(last, index + from.length * VERTEX)];
   }
 
   /** A star or ripple, all on the ocean. See `sprinkle` for `chance` and `rank`. */

@@ -3,6 +3,7 @@ import day from './world/day.js';
 import { Scene } from './engine/scene.js';
 import { buildWorld } from './engine/features.js';
 import { Water } from './engine/water.js';
+import { Grass } from './engine/grass.js';
 import { Renderer } from './engine/renderer.js';
 import { Camera } from './engine/camera.js';
 import { wind } from './engine/style.js';
@@ -15,6 +16,7 @@ const scene = new Scene();
 buildWorld(scene, world.features);
 
 const water = new Water(scene, day.ripples);
+const grass = new Grass(scene);
 const renderer = new Renderer(canvas, scene);
 
 // The wind and the light keep the picture moving, but so slowly that 30 frames a second are
@@ -46,6 +48,7 @@ function frame(now) {
   last = now;
   camera.update(seconds);  // Invalidates while gliding.
   if (water.update(seconds)) invalidate();
+  if (grass.update(seconds)) invalidate();
   if (windy) {
     const angle = wind.angle * Math.PI / 180;
     drift[0] = (drift[0] + Math.cos(angle) * wind.speed * seconds) % TILE;
@@ -76,6 +79,6 @@ canvas.addEventListener('webglcontextrestored', () => { renderer.upload(); inval
 
 // For the console and for scripted inspection (tools/marble-shot.cjs).
 window.marble = {
-  world, day, clock, scene, water, camera, wind, drift, invalidate,
+  world, day, clock, scene, water, grass, camera, wind, drift, invalidate,
   node: id => scene.nodes.find(node => node.id === id),
 };

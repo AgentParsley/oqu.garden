@@ -2,18 +2,10 @@
 // ripple is blue and ends at the shore. A container also fills with water, and its ripple has
 // its shape. No simulation: a container is always level.
 
-import { contains, edges } from './geometry.js';
+import { contains, distance } from './geometry.js';
 import { water as nature } from './style.js';
 
 const smooth = t => t * t * (3 - 2 * t);
-
-/** Distance from a point to the closest edge of a polygon. */
-const distance = ([x, y], polygon) => Math.min(...edges(polygon).map(([a, b]) => {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
-  const t = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy);
-  const near = Math.min(Math.max(t, 0), 1);
-  return Math.hypot(a[0] + dx * near - x, a[1] + dy * near - y);
-}));
 
 export class Water {
   /** `scene`: its `containers`, `planters` and `islands`. `ripples`: their settings in world/day.js. */

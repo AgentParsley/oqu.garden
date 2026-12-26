@@ -31,3 +31,12 @@ export const water = {
   fill: 3,           // seconds until a container is full, whatever its size
   clear: 0.4,        // share of the full depth below which water is see-through
 };
+
+// How grass grows, see generators/meadow.js. The shape and the order are made once, at the start.
+export const grass = {
+  triangle: 0.1,     // seconds a triangle takes to unfold
+  pace: 3.5,         // screen units per second that the edge of the grass moves outwards
+  reach: [0.7, 3.3], // least and most distance from the fountain, in screen units
+  bumps: 2.5,        // width of the unevenness of its edge, in screen units
+  melt: 2,           // how much nearby parts of a fountain fill the gaps between them
+};

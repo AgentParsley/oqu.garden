@@ -31,7 +31,11 @@ const shots = {
   rings: { size: [900, 900], look: `for (const [x, y, seconds] of [[26, -5, 0.5], [30, 6, 0.5], [15, 9, 0.2], [11, 3, 0.8]]) {
     marble.water.tap([x, y], 0); marble.water.update(seconds);
   } ${at(17, 2, 24)}` },
-  full: { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.invalidate()` },
+  full: { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(60); marble.invalidate()` },
+  'growing-1': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(0.5); marble.invalidate()` },
+  'growing-2': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(1); marble.invalidate()` },
+  'growing-3': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(2); marble.invalidate()` },
+  sprouting: { size: [900, 900], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(0.7); ${at(-11, -5, 32)}` },
   ripples: { size: [393, 852], ratio: 3, look: `marble.clock.seconds = 100; marble.invalidate()` },
   dawn: { size: [1600, 1200], look: hour(6.5) },
   golden: { size: [1600, 1200], look: hour(17.25) },
@@ -57,7 +61,7 @@ const shots = {
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio, reducedMotion: 'reduce' }); // Clouds hold still.
       page.on('pageerror', error => { failed = true; console.error(name, String(error)); });
       page.on('console', m => { if (m.type() === 'error') { failed = true; console.error(name, m.text()); } });
-      await page.addInitScript(() => { // The same clouds every time.
+      await page.addInitScript(() => { // The same clouds and grass every time.
         let n = 7;
         Math.random = () => (n = n * 16807 % 2147483647) / 2147483647;
       });

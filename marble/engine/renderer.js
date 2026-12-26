@@ -166,10 +166,13 @@ export class Renderer {
     this.veil = this.#program(VEIL_VERTEX, FRAGMENT);
     this.empty = gl.createVertexArray();
     this.vaos = {};
+    this.buffers = {};
+    scene.changed = {};
     for (const name of LISTS) {
       this.vaos[name] = gl.createVertexArray();
       gl.bindVertexArray(this.vaos[name]);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      this.buffers[name] = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[name]);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scene.lists[name]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE, 0);
@@ -178,12 +181,23 @@ export class Renderer {
     }
   }
 
+  /** Sends what has moved since the last frame. */
+  #refresh() {
+    const { gl, scene } = this;
+    for (const [name, [from, to]] of Object.entries(scene.changed)) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[name]);
+      gl.bufferSubData(gl.ARRAY_BUFFER, from * 4, new Float32Array(scene.lists[name].slice(from, to)));
+    }
+    scene.changed = {};
+  }
+
   /**
    * `lighting` comes from day.js. `drift` is how far the wind has carried the clouds,
    * in screen units; `seconds` makes the ripples grow, `pulses` the stars twinkle. `rings`
    * come from water.js.
    */
   render(camera, { tones, shadow, stars, ripples }, drift, { seconds, pulses }, rings) {
+    this.#refresh();
     const { gl, canvas } = this;
     const [cx, cy] = camera.center;
     const view = [cx, cy, 2 * camera.scale / camera.width, -2 * camera.scale / camera.height];

@@ -36,50 +36,6 @@ export default {
         [2, -25], [0, -25], [0, -24], [-12, -24, 'knot'], [-12, -20], [-17, -20], [-17, -19],
       ],
       features: [
-        // Ground cover first: whatever comes later lies on top.
-        {
-          type: 'grass', id: 'long-meadow',
-          outline: [
-            [-19, -13], [-19, -12], [-20, -11], [-20, -9], [-19, -8], [-20, -7], [-19, -6],
-            [-19, -5], [-20, -5], [-20, -4], [-18, -2], [-16, -2], [-16, -1], [-15, 0],
-            [-13, 0], [-13, 2], [-12, 3], [-12, 4], [-10, 4], [-9, 3], [-8, 3], [-7, 4],
-            [-7, 5], [-6.5, 5.5], [-6.5, 6.5], [-7.5, 7.5], [-7.5, 9.5], [-6.5, 9.5],
-            [-6.5, 12.5], [-6, 13], [-6, 14], [-5, 15], [-5, 19], [-4, 19], [-2, 21],
-            [0, 21], [1, 22], [3, 22], [3, 21], [4, 20], [4, 18], [3, 17], [3, 15], [2, 15],
-            [2, 14], [1, 13], [-1, 13], [-2, 12], [-2, 11], [-1, 10], [-1, 9], [-1.5, 8.5],
-            [-1.5, 7.5], [0, 6], [-0.5, 5.5], [-0.5, 4.5], [-2, 3], [-2, 0], [-1, -1],
-            [-1, -2], [-2, -2], [-3, -3], [-3, -6], [-4, -7], [-4, -8], [-6, -8], [-7, -9],
-            [-8, -9], [-8, -11], [-9, -11], [-9, -12], [-10, -13], [-11, -13], [-12, -14],
-            [-13, -14], [-14, -15], [-16, -13],
-          ],
-        },
-        {
-          type: 'grass', id: 'cross-meadow',
-          outline: [
-            [4, 0], [4, 1], [5, 1], [5, 3], [4, 3], [4, 5], [5, 6], [5, 7], [4, 8], [4, 9],
-            [6, 11], [6, 12], [8, 12], [9, 11], [11, 11], [12, 12], [14, 12], [14, 11],
-            [16, 11], [17, 10], [18, 10], [18, 8], [17, 7], [18, 6], [19, 6], [19, 5],
-            [18, 4], [18, 1], [17, 0], [17, -2], [14, -2], [13, -1], [12, -1], [11, -2],
-            [10, -2], [9, -1], [8, -2], [6, -2],
-          ],
-        },
-        {
-          type: 'grass', id: 'garden-meadow',
-          outline: [
-            [-4, -14], [-3, -13], [-3, -10], [-1, -10], [-1, -9], [0, -8], [1, -8], [2, -7],
-            [2, -6], [4, -6], [5, -7], [5, -8], [6, -9], [7, -9], [7, -11], [9, -11],
-            [9, -12], [10, -13], [8, -15], [7, -15], [7, -17], [6, -18], [6, -19], [4, -19],
-            [3, -20], [2, -20], [1, -19], [1, -18], [-1, -16], [-2, -16],
-          ],
-        },
-        {
-          type: 'grass', id: 'corner-meadow',
-          outline: [
-            [23, -6], [22, -5], [22, -4], [21, -3], [22, -2], [22, -1], [25, -1], [26, -2],
-            [26, -5], [24, -5],
-          ],
-        },
-
         // Quiet marks in the marble near the southern corner.
         {
           type: 'engraving', id: 'flower-mark', at: [9, 26],
@@ -110,7 +66,8 @@ export default {
 
         // ── Pebble path ─────────────────────────────────────────────────────
         { type: 'pebbles', id: 'path', line: [[-4, 2], [-4, 14]], seed: 283103 },
-        { type: 'flowers', id: 'path-flowers', line: [[-4, 2], [-4, 14]], seed: 1054209 },
+        // Flowers are away for now and will come back:
+        // { type: 'flowers', id: 'path-flowers', line: [[-4, 2], [-4, 14]], seed: 1054209 },
 
         // ── Lower court ─────────────────────────────────────────────────────
         pool('lower-north', [-3, 15]),
@@ -145,6 +102,29 @@ export default {
           type: 'basin', id: 'fountain-corner', at: [24, -3], size: 2, height: 0.75,
           tabs: [[-1, 0], [0, -1], [1, 0], [0, 1]].map(([x, y]) => [x * 1.0625, y * 1.0625, 0.875]),
         },
+
+        // ── Grass: one meadow for each fountain, grown when all of it is full ─
+        // New shapes on every visit.
+        {
+          type: 'grass', id: 'upper-meadow',
+          around: [
+            'fountain-great', 'fountain-planter-1', 'fountain-planter-2', 'fountain-north',
+            'fountain-north-west', 'fountain-north-east', 'fountain-west', 'fountain-east',
+            'fountain-south',
+          ],
+        },
+        {
+          type: 'grass', id: 'lower-meadow',
+          around: ['fountain-lower', 'fountain-lower-north', 'fountain-lower-south'],
+        },
+        {
+          type: 'grass', id: 'cross-meadow',
+          around: [
+            'fountain-cross', 'fountain-cross-heart', 'fountain-cross-north',
+            'fountain-cross-south', 'fountain-cross-west', 'fountain-cross-east',
+          ],
+        },
+        { type: 'grass', id: 'corner-meadow', reach: [1.5, 3.3], around: ['fountain-corner'] },
       ],
     },
 
