@@ -13,7 +13,6 @@ export class Water {
     this.containers = containers;
     this.islands = islands;
     this.ripples = ripples;
-    // { from: outline, island: undefined in the ocean, reach, end, top, opacity }
     this.rings = [];
   }
 
@@ -33,7 +32,7 @@ export class Water {
     }
     if (basin) {
       basin.filling = true;
-      this.#spread(basin.outer);
+      this.#spread(basin.outer, basin);
     } else {
       this.#spread([point]);
     }
@@ -43,18 +42,20 @@ export class Water {
    * On land always the largest. In the ocean like the ripples the renderer makes: small ones
    * are more common, big ones brighter.
    */
-  #spread(from) {
+  #spread(from, basin) {
     const { smallest, largest } = this.ripples;
     const island = this.islands.find(({ outline }) => contains(outline, from[0]));
     const size = island ? largest : smallest + (largest - smallest) * Math.random() ** 2;
     const top = 0.9 * Math.sqrt(size / largest);
-    this.rings.push({ from, island, end: size / 2, top, reach: 0, opacity: top });
+    const surrounding = basin && this.containers.findLast(({ node }) => basin.node.id.startsWith(`${node.id}/`));
+    this.rings.push({ from, island, basin, surrounding, wait: basin ? 0.06 : 0, end: size / 2, top, reach: 0, opacity: top });
   }
 
   /** Returns whether anything is still moving. */
   update(seconds) {
     for (const ring of this.rings) {
-      ring.reach += this.ripples.speed * seconds;
+      ring.reach += this.ripples.speed * Math.max(0, seconds - ring.wait);
+      ring.wait = Math.max(0, ring.wait - seconds);
       ring.opacity = ring.top * (1 - ring.reach / ring.end);
     }
     this.rings = this.rings.filter(({ opacity }) => opacity > 0);

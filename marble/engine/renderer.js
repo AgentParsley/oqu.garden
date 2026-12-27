@@ -46,7 +46,7 @@ const RING_VERTEX = `${COMMON}
   out vec2 vPoint;
   void main() {
     vPoint = vec2(gl_VertexID % 2 == 0 ? uArea.x : uArea.z, gl_VertexID < 2 ? uArea.y : uArea.w);
-    gl_Position = project(toScreen(vPoint), 0.0);
+    gl_Position = project(toScreen(vPoint), uMove.z);
   }`;
 
 const RING_FRAGMENT = `#version 300 es
@@ -60,14 +60,20 @@ const RING_FRAGMENT = `#version 300 es
   const float STROKE = 0.25;
   void main() {
     float away = 1e6;
+    bool inside = false;
     for (int i = 0; i < uCount; i++) {
-      vec2 d = max(uEdges[i].xy - vPoint, vPoint - uEdges[i].zw);
+      vec4 edge = uEdges[i];
+      vec2 d = max(edge.xy - vPoint, vPoint - edge.zw);
       away = min(away, max(max(d.x, d.y), 0.0));
+      if (vPoint.y >= edge.y && vPoint.y < edge.w && vPoint.x < edge.x) inside = !inside;
     }
+    if (inside) away = -away;
     float pixel = length(vec2(dFdx(vPoint.x), dFdy(vPoint.x)));
-    float outer = max(uReach, STROKE / 2.0), inner = uReach - STROKE;
+    // A basin ring starts centered on its outline, then travels outward.
+    float outer = uCount > 1 ? uReach + STROKE / 2.0 : max(uReach, STROKE / 2.0);
+    float inner = uReach - (uCount > 1 ? STROKE / 2.0 : STROKE);
     float opacity = clamp((outer - away) / pixel + 0.5, 0.0, 1.0) * uColor.a;
-    if (inner > 0.0) opacity *= clamp((away - inner) / pixel + 0.5, 0.0, 1.0);
+    if (uCount > 1 || inner > 0.0) opacity *= clamp((away - inner) / pixel + 0.5, 0.0, 1.0);
     color = vec4(uColor.rgb * opacity, opacity);
   }`;
 
@@ -250,23 +256,33 @@ export class Renderer {
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
     ids.forEach((id, i) => {
       gl.stencilFunc(gl.EQUAL, i + 1, 0xff);
-      this.#drawRings(rings.filter(ring => ring.island?.id === id), view, tones.water);
+      this.#drawRings(rings.filter(ring => !ring.basin && ring.island?.id === id), view, tones.water);
     });
     gl.disable(gl.BLEND);
     gl.disable(gl.STENCIL_TEST);
-    gl.clear(gl.STENCIL_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
 
     // What stands on the ground also covers the rings.
     this.#use(this.surface, view);
     this.#drawStructures();
 
-    // Mark shadowed samples.
+    // Basin ripples ride at rim height: above lower surfaces and behind taller ones.
     gl.enable(gl.STENCIL_TEST);
+    gl.depthMask(false);
+    gl.depthFunc(gl.GEQUAL);
+    gl.enable(gl.BLEND);
+    ids.forEach((id, i) => {
+      gl.stencilFunc(gl.EQUAL, i + 1, 0xff);
+      this.#drawRings(rings.filter(ring => ring.basin && ring.island?.id === id), view, tones.water, tones.ripple);
+    });
+    gl.depthFunc(gl.GREATER);
+    gl.disable(gl.BLEND);
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+
+    // Mark shadowed samples.
     this.#use(this.shadow, view);
     gl.uniform2f(this.shadow.uLight, ...shadow.reach);
     gl.colorMask(false, false, false, false);
-    gl.depthMask(false);
     gl.stencilFunc(gl.ALWAYS, SHADOWED, 0xff);
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
     this.#draw('shadow', this.shadow);
@@ -307,15 +323,14 @@ export class Renderer {
     this.gl.uniform4f(program.uView, ...view);
   }
 
-  #drawRings(rings, view, color) {
+  #drawRings(rings, view, color, crest = color) {
     if (!rings.length) return;
     const { gl, ring } = this;
     this.#use(ring, view);
-    gl.uniform3f(ring.uMove, 0, 0, 0);
     gl.bindVertexArray(this.empty);
     const box = points => [0, 1].map(axis => Math.min(...points.map(p => p[axis])))
       .concat([0, 1].map(axis => Math.max(...points.map(p => p[axis]))));
-    for (const { from, island, reach, opacity } of rings) {
+    for (const { from, island, basin, surrounding, reach, opacity } of rings) {
       const margin = reach + 1, [x0, y0, x1, y1] = box(from);
       // Ends at the edge of its island, so that it stays on one fragment.
       const [left, top, right, bottom] = island ? box(island.outline) : [-1e6, -1e6, 1e6, 1e6];
@@ -324,7 +339,10 @@ export class Renderer {
       gl.uniform4fv(ring.uEdges, edges(from).flatMap(box));
       gl.uniform1i(ring.uCount, from.length);
       gl.uniform1f(ring.uReach, reach);
-      gl.uniform4f(ring.uColor, ...color.slice(0, 3), color[3] * opacity);
+      const light = (surrounding?.opacity ?? 0) * 0.8 * Math.min(reach / 0.3, 1);
+      const tint = color.slice(0, 3).map((c, i) => c + (crest[i] - c) * light);
+      gl.uniform3f(ring.uMove, 0, 0, basin ? basin.rim + basin.node.lift : 0);
+      gl.uniform4f(ring.uColor, ...tint, color[3] * opacity);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }

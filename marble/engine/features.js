@@ -87,11 +87,11 @@ const builders = {
       block(scene, translate(square([x, y], width), at), z + heights.low));
     scene.surface('floor', floor, z, 'engraving');
     scene.surface('water', floor, z, 'water');
+    const rim = scene.surface('solid', frame(outer, sizes.rim), top, 'marble');
     scene.containers.push({
-      node: scene.nodes.at(-1), outer, depth: height - Math.min(heights.step, height / 2),
+      node: scene.nodes.at(-1), outer, rim, depth: height - Math.min(heights.step, height / 2),
       filling: false, time: 0, rise: 0, opacity: 0, // See water.js.
     });
-    scene.surface('solid', frame(outer, sizes.rim), top, 'marble');
     scene.outline(outer, top);
     scene.outline(inner, top);
     list(f.pads).forEach(p => block(scene, square([p[0] + at[0], p[1] + at[1]], 1), top));

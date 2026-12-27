@@ -43,12 +43,13 @@ export class Scene {
     return node;
   }
 
-  /** Flat surface. `tone` is a name from TONES; the light decides its colour. */
+  /** Flat surface. Returns its height including the bias for coplanar surfaces. */
   surface(list, triangles, z, tone) {
     const index = TONES.indexOf(tone);
     if (index < 0) throw new Error(`Unknown tone "${tone}"`);
     const height = z + this.order++ * LAYER;
     for (const [x, y] of triangles) this.lists[list].push(x, y, height, index, 0);
+    return height;
   }
 
   /**
