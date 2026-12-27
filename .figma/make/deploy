@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+# Match the static layout used by Vercel without changing the live files.
+output=.figma-static-output
+rm -rf -- "$output"
+mkdir -- "$output"
+cp -R index.html style.css oqu.js favicon.ico img marble "$output/"
+[[ -f "$output/index.html" ]]
+exec figma make deploy --build-dir "$output"
