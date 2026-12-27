@@ -19,13 +19,21 @@ export class Water {
 
   /** `slack` is how far beside a container still counts, in world units. */
   tap(point, slack) {
-    const far = ({ inner, outer }) =>
-      contains(inner, point) ? -1 : contains(outer, point) ? 0 : distance(point, outer);
-    const [closest] = this.containers.map(container => ({ container, away: far(container) }))
-      .sort((a, b) => a.away - b.away);
-    if (closest?.away <= slack) {
-      closest.container.filling = true;
-      this.#spread(closest.container.outer);
+    // A basin built inside another is drawn later and gets the tap, even on its rim.
+    let basin = this.containers.findLast(({ outer }) => contains(outer, point));
+    if (!basin) {
+      let nearest = Infinity;
+      for (const container of this.containers) {
+        const away = distance(point, container.outer);
+        if (away <= slack && away < nearest) {
+          basin = container;
+          nearest = away;
+        }
+      }
+    }
+    if (basin) {
+      basin.filling = true;
+      this.#spread(basin.outer);
     } else {
       this.#spread([point]);
     }

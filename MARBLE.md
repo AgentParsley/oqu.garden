@@ -99,7 +99,8 @@ under a bridge. A deliberate simplification.
 **Coplanar surfaces**: whatever comes later in the data lies on top.
 
 **Containers** start empty, but every hollow basin holds water, never grass.
-Their grey floors use the same tone as marble engravings and are level with the island, not dug into it.
+Their grey floors use the same tone as marble engravings and sit at island level unless raised
+like the shallow basin in the heart of Sanctuary's cross fountain.
 Walls grow in steps of 0.375 (`heights.step`). Full water sits below the rim by half the wall
 height, up to one step, so low basins hold shallower water. Floors still draw over earlier
 features, so a basin can stand inside another. Tabs should end where the inside begins, or the
@@ -110,7 +111,8 @@ changes nothing. Every tap also makes a ripple, at the same speed as those that 
 (`ripples` in `world/day.js`). In the ocean it is pale, has the same random sizes and passes under
 islands. On marble, loose fragments included, it is blue, always the largest size, passes under
 structures and ends at the shore. It starts as a point, or with the outer shape of the container
-that was tapped. Tapping a solid pad or pillar inside a basin fills the basin around it.
+that was tapped. Tapping a solid pad inside a basin fills the basin around it; an inner basin
+fills separately, even when tapped on its rim.
 Dragging only ever moves the camera. The world keeps the default arrow cursor, even while dragging.
 
 **Grass** grows from a fountain once *all* of its containers are full; the basins of each are listed in
@@ -118,7 +120,8 @@ Dragging only ever moves the camera. The world keeps the default arrow cursor, e
 outwards into 45-90-45 triangles, each half a cell of the screen lattice (`generators/meadow.js`).
 One uneven distance, made with smooth noise, decides both where it ends and when each point is
 reached, so at every moment it looks like a smaller finished patch. Neighbouring points take turns
-and gaps fill before they close: no jagged edges or holes on the way. Shape and order are random, new on every visit, and made at the start: every triangle is already in the
+and gaps fill before they close: no jagged edges or holes on the way. The first triangles also
+fill gaps between closely spaced rims. Shape and order are random, new on every visit, and made at the start: every triangle is already in the
 buffers, folded up, and only its tip moves. Pace and reach are `grass` in `engine/style.js`.
 It ignores the pebble path for now.
 

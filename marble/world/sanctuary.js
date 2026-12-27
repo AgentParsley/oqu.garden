@@ -90,7 +90,8 @@ export default {
             [0.5, 2.5], [-0.5, 2.5], [-0.5, 3.5], [-3.5, 3.5], [-3.5, 0.5], [-2.5, 0.5],
             [-2.5, -0.5], [-3.5, -0.5],
           ],
-          pads: [[-2, -2], [2, -2], [2, 2], [-2, 2], [0, 0, 2.5, 1.125]],
+          pads: [[-2, -2], [2, -2], [2, 2], [-2, 2]],
+          features: [{ type: 'basin', id: 'heart', size: 2, z: 0.75 }],
         },
 
         // ── Corner well ─────────────────────────────────────────────────────
@@ -116,7 +117,7 @@ export default {
         {
           type: 'grass', id: 'cross-meadow',
           around: [
-            'fountain-cross', 'fountain-cross-north',
+            'fountain-cross', 'fountain-cross/heart', 'fountain-cross-north',
             'fountain-cross-south', 'fountain-cross-west', 'fountain-cross-east',
           ],
         },

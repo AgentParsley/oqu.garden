@@ -74,7 +74,7 @@ const builders = {
    * A walled pool. Shape: `size` (square) or `outline`.
    *   height  top of the wall above the floor, which sits at ground level
    *   tabs    low buttresses outside, [x, y, width?][]
-   *   pads    solid squares inside, [x, y, width?, height?][]; defaults to width 1 and rim height
+   *   pads    solid squares inside, [x, y][], level with the rim
    */
   basin(scene, f, { at, z }) {
     const outer = wound(translate(f.outline ?? square([0, 0], f.size), at));
@@ -88,14 +88,13 @@ const builders = {
     scene.surface('floor', floor, z, 'engraving');
     scene.surface('water', floor, z, 'water');
     scene.containers.push({
-      node: scene.nodes.at(-1), outer, inner, depth: height - Math.min(heights.step, height / 2),
+      node: scene.nodes.at(-1), outer, depth: height - Math.min(heights.step, height / 2),
       filling: false, time: 0, rise: 0, opacity: 0, // See water.js.
     });
     scene.surface('solid', frame(outer, sizes.rim), top, 'marble');
     scene.outline(outer, top);
     scene.outline(inner, top);
-    list(f.pads).forEach(([x, y, width = 1, padHeight = height]) =>
-      block(scene, square([x + at[0], y + at[1]], width), z + padHeight));
+    list(f.pads).forEach(p => block(scene, square([p[0] + at[0], p[1] + at[1]], 1), top));
   },
 
   /** Loose marble squares in the ocean: [x, y, width][]. Wide ones are engraved. */
@@ -161,8 +160,11 @@ function grass(scene, f, { z, id, island }) {
     if (!bed) throw new Error(`No basin "${path}" for "${id}"`);
     return bed;
   });
+  // Nested basins must fill too, but they do not change the footprint of the fountain.
+  const shapes = beds.filter(({ node }) =>
+    !beds.some(bed => node.id.startsWith(`${bed.node.id}/`))).map(({ outer }) => outer);
   const { triangles, surrounded } = meadow({
-    shapes: beds.map(({ outer }) => outer),
+    shapes,
     seed: Math.floor(Math.random() * 2 ** 32),
     reach: f.reach ?? nature.reach,
     bumps: nature.bumps,
