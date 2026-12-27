@@ -85,7 +85,7 @@ const builders = {
 
     list(f.tabs).forEach(([x, y, width = sizes.tab]) =>
       block(scene, translate(square([x, y], width), at), z + heights.low));
-    scene.surface('floor', floor, z, 'basin');
+    scene.surface('floor', floor, z, 'engraving');
     scene.surface('water', floor, z, 'water');
     scene.containers.push({
       node: scene.nodes.at(-1), outer, inner, depth: height - Math.min(heights.step, height / 2),

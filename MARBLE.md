@@ -99,7 +99,7 @@ under a bridge. A deliberate simplification.
 **Coplanar surfaces**: whatever comes later in the data lies on top.
 
 **Containers** start empty, but every hollow basin holds water, never grass.
-Their grey floors are level with the island, not dug into it.
+Their grey floors use the same tone as marble engravings and are level with the island, not dug into it.
 Walls grow in steps of 0.375 (`heights.step`). Full water sits below the rim by half the wall
 height, up to one step, so low basins hold shallower water. Floors still draw over earlier
 features, so a basin can stand inside another. Tabs should end where the inside begins, or the
