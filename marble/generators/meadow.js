@@ -130,7 +130,8 @@ export function meadow({ shapes, seed, reach: [least, most], bumps, melt, allowe
     }
   };
 
-  // Under the fountain everything counts as grown.
+  // Seed growth under the fountain. Also draw these halves when growth starts:
+  // a lattice triangle can bridge a gap between rims even when its sample points are covered.
   for (let x = x0; x < x1; x++) {
     for (let y = y0; y < y1; y++) {
       const hidden = [0, 1, 2, 3].filter(k => {
@@ -138,7 +139,12 @@ export function meadow({ shapes, seed, reach: [least, most], bumps, melt, allowe
         return half([x, y], k).every(p => plan(p).covered) && shapes.some(shape => contains(shape, middle));
       });
       const whole = hidden.find(k => hidden.includes((k + 2) % 4));
-      (whole === undefined ? hidden.slice(0, 1) : [whole, (whole + 2) % 4]).forEach(k => add([x, y], k, -Infinity));
+      for (const k of whole === undefined ? hidden.slice(0, 1) : [whole, (whole + 2) % 4]) {
+        const [a, tip, b] = half([x, y], k);
+        const from = a.map((n, axis) => (n + b[axis]) / 2);
+        triangles.push({ points: [a, b, tip].map(toWorld), from: toWorld(from), start: -Infinity });
+        add([x, y], k, -Infinity);
+      }
     }
   }
 

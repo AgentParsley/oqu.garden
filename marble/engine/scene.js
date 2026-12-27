@@ -25,8 +25,7 @@ export class Scene {
   constructor() {
     this.lists = Object.fromEntries(LISTS.map(name => [name, []]));
     this.nodes = [];       // One per feature, in data order.
-    this.islands = [];     // { id, outline, inner }: ground that rings can spread on; grass stays within `inner`. Loose fragments share an id.
-    this.planters = [];    // { node, outer, inner, shoots }: basins of grass, which is ground too.
+    this.islands = [];     // { id, outline, inner }: land for tap classification; grass stays within `inner`.
     this.containers = [];  // Basins that can be filled, see features.js.
     this.meadows = [];     // { containers, shoots, time }: grass that waits for its containers, see grass.js.
     this.changed = {};     // Numbers of each list that the renderer has to send again: [from, to].

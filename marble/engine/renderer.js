@@ -10,7 +10,8 @@
 
 import { LISTS, VERTEX } from './scene.js';
 import { TONES } from './day.js';
-import { contains, edges, toWorld } from './geometry.js';
+import { edges, toWorld } from './geometry.js';
+import { sizes } from './style.js';
 import { TILE } from '../generators/clouds.js';
 
 const STRIDE = VERTEX * 4;
@@ -60,14 +61,20 @@ const RING_FRAGMENT = `#version 300 es
   const float STROKE = 0.25;
   void main() {
     float away = 1e6;
+    bool inside = false;
     for (int i = 0; i < uCount; i++) {
-      vec2 d = max(uEdges[i].xy - vPoint, vPoint - uEdges[i].zw);
+      vec4 edge = uEdges[i];
+      vec2 d = max(edge.xy - vPoint, vPoint - edge.zw);
       away = min(away, max(max(d.x, d.y), 0.0));
+      if (vPoint.y >= edge.y && vPoint.y < edge.w && vPoint.x < edge.x) inside = !inside;
     }
+    if (inside) away = -away;
     float pixel = length(vec2(dFdx(vPoint.x), dFdy(vPoint.x)));
-    float outer = max(uReach, STROKE / 2.0), inner = uReach - STROKE;
+    // At rest the basin stroke sits entirely inside the water outline.
+    float outer = uCount > 1 ? uReach : max(uReach, STROKE / 2.0);
+    float inner = uReach - STROKE;
     float opacity = clamp((outer - away) / pixel + 0.5, 0.0, 1.0) * uColor.a;
-    if (inner > 0.0) opacity *= clamp((away - inner) / pixel + 0.5, 0.0, 1.0);
+    if (uCount > 1 || inner > 0.0) opacity *= clamp((away - inner) / pixel + 0.5, 0.0, 1.0);
     color = vec4(uColor.rgb * opacity, opacity);
   }`;
 
@@ -231,42 +238,21 @@ export class Renderer {
     gl.uniform1f(this.surface.uOpacity, 1);
     this.#drawSky('clouds', this.surface, camera, drift);
     spots('ripples', this.ripple, tones.ripple, ripples, seconds, [ripples.smallest, ripples.largest, ripples.speed]);
-    this.#drawRings(rings.filter(({ island }) => !island), view, tones.ripple);
+    this.#drawRings(rings.filter(({ onLand }) => !onLand), view, tones.ripple);
 
-    // Islands, each marked by its number, so that rings on the ground stay on their own.
+    // The island and its structures cover the ocean ripples.
     this.#use(this.surface, view);
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.STENCIL_TEST);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-    const { islands, nodes } = this.scene;
-    const ids = [...new Set(islands.map(({ id }) => id))];
-    ids.forEach((id, i) => {
-      gl.stencilFunc(gl.ALWAYS, i + 1, 0xff);
-      this.#draw('ground', this.surface, nodes.filter(node => `${node.id}/`.startsWith(`${id}/`)));
-    });
-    gl.disable(gl.DEPTH_TEST);
-    gl.enable(gl.BLEND);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-    ids.forEach((id, i) => {
-      gl.stencilFunc(gl.EQUAL, i + 1, 0xff);
-      this.#drawRings(rings.filter(ring => ring.island?.id === id), view, tones.water);
-    });
-    gl.disable(gl.BLEND);
-    gl.disable(gl.STENCIL_TEST);
-    gl.clear(gl.STENCIL_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
-
-    // What stands on the ground also covers the rings.
-    this.#use(this.surface, view);
-    this.#drawStructures(rings, view, tones.water);
+    this.#draw('ground', this.surface);
+    this.#drawStructures();
 
     // Mark shadowed samples.
     gl.enable(gl.STENCIL_TEST);
+    gl.depthMask(false);
     this.#use(this.shadow, view);
     gl.uniform2f(this.shadow.uLight, ...shadow.reach);
     gl.colorMask(false, false, false, false);
-    gl.depthMask(false);
     gl.stencilFunc(gl.ALWAYS, SHADOWED, 0xff);
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
     this.#draw('shadow', this.shadow);
@@ -281,6 +267,10 @@ export class Renderer {
     gl.uniform4f(this.veil.uColor, ...shadow.color, shadow.opacity);
     gl.bindVertexArray(this.empty);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // Island taps are sky ripples: cliffs, structures, shadows and gaps never clip them.
+    gl.disable(gl.STENCIL_TEST);
+    this.#drawRings(rings.filter(({ onLand }) => onLand), view, tones.water, tones.ripple);
   }
 
   /** The sky is one tile repeated forever: draws every copy in view. */
@@ -307,8 +297,7 @@ export class Renderer {
     this.gl.uniform4f(program.uView, ...view);
   }
 
-  /** `within`: a square to stay in, otherwise the island of each ring. */
-  #drawRings(rings, view, color, within) {
+  #drawRings(rings, view, color, crest = color) {
     if (!rings.length) return;
     const { gl, ring } = this;
     this.#use(ring, view);
@@ -316,23 +305,23 @@ export class Renderer {
     gl.bindVertexArray(this.empty);
     const box = points => [0, 1].map(axis => Math.min(...points.map(p => p[axis])))
       .concat([0, 1].map(axis => Math.max(...points.map(p => p[axis]))));
-    for (const { from, island, reach, opacity } of rings) {
+    for (const { from, surrounding, reach, opacity } of rings) {
       const margin = reach + 1, [x0, y0, x1, y1] = box(from);
-      // Ends at the edge of its island, so that it stays on one fragment.
-      const [left, top, right, bottom] = within || island ? box(within ?? island.outline) : [-1e6, -1e6, 1e6, 1e6];
-      gl.uniform4f(ring.uArea, Math.max(x0 - margin, left), Math.max(y0 - margin, top),
-        Math.min(x1 + margin, right), Math.min(y1 + margin, bottom));
+      gl.uniform4f(ring.uArea, x0 - margin, y0 - margin, x1 + margin, y1 + margin);
       gl.uniform4fv(ring.uEdges, edges(from).flatMap(box));
       gl.uniform1i(ring.uCount, from.length);
       gl.uniform1f(ring.uReach, reach);
-      gl.uniform4f(ring.uColor, ...color.slice(0, 3), color[3] * opacity);
+      const overWater = Math.min(1, Math.max(0, (reach - sizes.rim) / 0.25));
+      const light = 0.2 + (surrounding?.opacity ?? 0) * 0.6 * overWater;
+      const tint = color.slice(0, 3).map((c, i) => c + (crest[i] - c) * light);
+      gl.uniform4f(ring.uColor, ...tint, color[3] * opacity);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
 
   /** Everything that stands on the ground, in data order because each floor cuts through what is there. */
-  #drawStructures(rings, view, blue) {
-    const { gl, scene: { nodes, containers, planters }, surface } = this;
+  #drawStructures() {
+    const { gl, scene: { nodes, containers }, surface } = this;
     const hasFloor = ({ ranges: { floor: [from, to] } }) => to > from;
     let start = 0;
     while (start < nodes.length) {
@@ -342,17 +331,6 @@ export class Renderer {
       gl.depthFunc(gl.ALWAYS);
       this.#draw('floor', surface, group);
       gl.depthFunc(gl.GREATER);
-      const planter = planters.find(({ node }) => node === first);
-      if (planter && rings.length) {
-        gl.disable(gl.DEPTH_TEST);
-        gl.enable(gl.BLEND);
-        // Those of a container only go outwards, not to a planter inside it.
-        const near = rings.filter(({ island, from }) => island && !contains(from, planter.inner[0]));
-        this.#drawRings(near, view, blue, planter.inner);
-        gl.disable(gl.BLEND);
-        gl.enable(gl.DEPTH_TEST);
-        this.#use(surface, view);
-      }
       this.#draw('solid', surface, group);
       const water = containers.find(({ node, rise }) => node === first && rise > 0);
       if (water) {

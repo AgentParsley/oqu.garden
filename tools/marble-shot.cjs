@@ -14,6 +14,20 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const at = (x, y, scale) => `(() => { const c = marble.camera; c.touched = true;
   c.center = [${x} - ${y}, ${x} + ${y}]; c.scale = ${scale}; marble.invalidate(); })()`;
 const hour = h => `marble.clock.hour = ${h}; marble.invalidate()`;
+const heartRipple = seconds => `
+  marble.scene.containers.find(({ node }) => node.id === 'sanctuary/fountain-cross').filling = true;
+  marble.water.update(4);
+  marble.water.tap([11, 5], 0);
+  marble.water.update(${seconds});
+  marble.water.update = () => false;
+  ${hour(21.5)};
+  ${at(11, 5, 90)}`;
+const shoreRipple = (x, seconds) => `
+  Math.random = () => 0.95;
+  marble.water.tap([${x}, -2.625], 0);
+  marble.water.update(${seconds});
+  marble.water.update = () => false;
+  ${at(28.5, -2.625, 95)}`;
 const shots = {
   reference: { size: [1600, 1200] },
   iphone: { size: [393, 852], ratio: 3 },
@@ -32,6 +46,11 @@ const shots = {
     marble.water.tap([x, y], 0); marble.water.update(seconds);
   } ${at(17, 2, 24)}` },
   full: { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(60); marble.invalidate()` },
+  'cross-full': { size: [900, 900], look: `marble.scene.meadows[2].containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(60); ${at(11, 5, 52)}` },
+  'heart-rim': { size: [700, 700], look: heartRipple(0) },
+  'heart-ripple': { size: [700, 700], look: heartRipple(0.64) },
+  'shore-ripple': { size: [700, 700], look: shoreRipple(27.6, 1.02) },
+  'ocean-ripple': { size: [700, 700], look: shoreRipple(28.6, 0.76) },
   'growing-1': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(0.5); marble.invalidate()` },
   'growing-2': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(1); marble.invalidate()` },
   'growing-3': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(2); marble.invalidate()` },

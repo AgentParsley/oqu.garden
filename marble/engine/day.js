@@ -9,7 +9,7 @@ import { fromPolar, lerp, mix, parse, toLab } from './color.js';
 
 /** Colours that geometry can refer to. */
 export const TONES = [
-  'water', 'marble', 'basin', 'engraving', 'grass', 'grassMark', 'petal', 'pollen',
+  'water', 'marble', 'engraving', 'grass', 'grassMark', 'petal', 'pollen',
   'cloudTop', 'cloudBottom', 'cloudShade', 'star', 'ripple',
 ];
 
@@ -83,7 +83,6 @@ export function colorsOf(base, { light = DAYLIGHT, cloudTops, cloudBottoms }) {
   return {
     water,
     marble,
-    basin: under(marble, black, base.marks / 2), // Floors, so that empty ones show at any hour.
     engraving: under(marble, black, base.marks),
     grass,
     grassMark: under(grass, black, base.marks),

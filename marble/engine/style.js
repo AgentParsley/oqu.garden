@@ -10,7 +10,7 @@ export const wind = {
 export const heights = {
   island: 0.75,      // above the ocean, which is z = 0
   fragment: 0.375,
-  step: 0.375,       // walls grow by this; full water stands this far below the rim
+  step: 0.375,       // walls grow by this; maximum gap between full water and the rim
   low: 0.375,        // small rims, tabs
   high: 0.75,        // monumental rims
   stone: 0.125,

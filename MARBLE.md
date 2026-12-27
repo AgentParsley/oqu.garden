@@ -98,26 +98,33 @@ under a bridge. A deliberate simplification.
 
 **Coplanar surfaces**: whatever comes later in the data lies on top.
 
-**Containers** start empty. Walls grow in steps of 0.375 (`heights.step`): a floor is two steps
-below its wall, and full water one step below, so higher basins hold higher water. Floors cut
-through whatever comes earlier in the data, so a low basin is dug into the ground and a basin can
-stand inside another. Tabs should end where the inside begins, or the floor cuts them.
+**Containers** start empty, but every hollow basin holds water, never grass.
+Their grey floors use the same tone as marble engravings and sit at island level unless raised
+like the shallow basin in the heart of Sanctuary's cross fountain.
+Walls grow in steps of 0.375 (`heights.step`). Full water sits below the rim by half the wall
+height, up to one step, so low basins hold shallower water. Floors still draw over earlier
+features, so a basin can stand inside another. Tabs should end where the inside begins, or the
+floor cuts them.
 
 **Tapping** a container fills it, always level, in the same time whatever its size; tapping it again
 changes nothing. Every tap also makes a ripple, at the same speed as those that come by themselves
 (`ripples` in `world/day.js`). In the ocean it is pale, has the same random sizes and passes under
-islands. On marble, loose fragments included, it is blue, always the largest size, passes under
-structures and ends at the shore. It starts as a point, or with the outer shape of the container
-that was tapped. Planters are ground, not containers: ripples show on their grass, and one inside a
-container does not fill it.
+islands. On marble, loose fragments included, it is blue and always the largest size. It spreads
+in the sky over everything, including structures, shadows and water gaps between fragments.
+Basin ripples start as a border inside the water outline. When another basin's water footprint
+encloses it, the ripple blends further toward the pale ocean-ripple tone after crossing the rim,
+based on how opaque that water is.
+Tapping a solid pad inside a basin fills the basin around it; an inner basin
+fills separately, even when tapped on its rim.
 Dragging only ever moves the camera. The world keeps the default arrow cursor, even while dragging.
 
 **Grass** grows from a fountain once *all* of its containers are full; the basins of each are listed in
-`around` in the data. Its planters turn green first. Then lines on its edge push points
+`around` in the data. Lines on the meadow's edge push points
 outwards into 45-90-45 triangles, each half a cell of the screen lattice (`generators/meadow.js`).
 One uneven distance, made with smooth noise, decides both where it ends and when each point is
 reached, so at every moment it looks like a smaller finished patch. Neighbouring points take turns
-and gaps fill before they close: no jagged edges or holes on the way. Shape and order are random, new on every visit, and made at the start: every triangle is already in the
+and gaps fill before they close: no jagged edges or holes on the way. The first triangles also
+fill gaps between closely spaced rims. Shape and order are random, new on every visit, and made at the start: every triangle is already in the
 buffers, folded up, and only its tip moves. Pace and reach are `grass` in `engine/style.js`.
 It ignores the pebble path for now.
 
@@ -144,6 +151,7 @@ an island stand on its surface. The types (`island`, `grass`, `engraving`, `basi
 defined, in `engine/features.js`.
 
 - A new island is one more `island` in `features`; the renderer needs no changes.
+- Authored and generated islands use the same rules. Keep engine behavior independent of Sanctuary's feature names and layout.
 - Island corners can carry a mark: `'knot'` ties the engraved border around a small diamond,
   `'eye'` adds a dot. Edges next to a marked corner should be at least 2 units long.
 - Outlines must not cross themselves.

@@ -93,6 +93,16 @@ export function contains(points, [x, y]) {
   return inside;
 }
 
+/** Whether an outline fits inside a polygon, including along its edges. */
+export function containsOutline(polygon, outline) {
+  if (!outline.every(point => contains(polygon, point))) return false;
+  const side = ([ax, ay], [bx, by], [x, y]) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+  const boundary = edges(polygon);
+  // Corners alone are not enough: an edge can cross a notch in a concave polygon.
+  return edges(outline).every(([a, b]) => !boundary.some(([p, q]) =>
+    side(a, b, p) * side(a, b, q) < 0 && side(p, q, a) * side(p, q, b) < 0));
+}
+
 /** Distance from a point to the closest edge of a polygon. */
 export const distance = ([x, y], polygon) => Math.min(...edges(polygon).map(([a, b]) => {
   const dx = b[0] - a[0], dy = b[1] - a[1];
