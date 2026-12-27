@@ -1,6 +1,5 @@
-// What tapping the world does. The ocean ripples, as it does by itself. On marble the same
-// ripple is blue and ends at the shore. A container also fills with water, and its ripple has
-// its shape. No simulation: a container is always level.
+// Ocean taps ripple in the water; island taps ripple in the sky above the scene.
+// A container also fills with water, and its ripple follows the shape of its waterline.
 
 import { area, contains, containsOutline, distance } from './geometry.js';
 import { water as nature } from './style.js';
@@ -44,8 +43,8 @@ export class Water {
    */
   #spread(from, basin) {
     const { smallest, largest } = this.ripples;
-    const island = this.islands.find(({ outline }) => contains(outline, from[0]));
-    const size = island ? largest : smallest + (largest - smallest) * Math.random() ** 2;
+    const onLand = Boolean(basin) || this.islands.some(({ outline }) => contains(outline, from[0]));
+    const size = onLand ? largest : smallest + (largest - smallest) * Math.random() ** 2;
     const top = 0.9 * Math.sqrt(size / largest);
     // Use the nearest enclosing water footprint, even for independently generated basins.
     let surrounding, smallestArea = Infinity;
@@ -57,7 +56,7 @@ export class Water {
         smallestArea = size;
       }
     }
-    this.rings.push({ from, island, basin, surrounding, wait: basin ? 0.06 : 0, end: size / 2, top, reach: 0, opacity: top });
+    this.rings.push({ from, onLand, surrounding, wait: basin ? 0.06 : 0, end: size / 2, top, reach: 0, opacity: top });
   }
 
   /** Returns whether anything is still moving. */

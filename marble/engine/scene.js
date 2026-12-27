@@ -25,7 +25,7 @@ export class Scene {
   constructor() {
     this.lists = Object.fromEntries(LISTS.map(name => [name, []]));
     this.nodes = [];       // One per feature, in data order.
-    this.islands = [];     // { id, outline, inner }: ground that rings can spread on; grass stays within `inner`. Loose fragments share an id.
+    this.islands = [];     // { id, outline, inner }: land for tap classification; grass stays within `inner`.
     this.containers = [];  // Basins that can be filled, see features.js.
     this.meadows = [];     // { containers, shoots, time }: grass that waits for its containers, see grass.js.
     this.changed = {};     // Numbers of each list that the renderer has to send again: [from, to].
@@ -43,13 +43,12 @@ export class Scene {
     return node;
   }
 
-  /** Flat surface. Returns its height including the bias for coplanar surfaces. */
+  /** Flat surface. `tone` is a name from TONES; the light decides its colour. */
   surface(list, triangles, z, tone) {
     const index = TONES.indexOf(tone);
     if (index < 0) throw new Error(`Unknown tone "${tone}"`);
     const height = z + this.order++ * LAYER;
     for (const [x, y] of triangles) this.lists[list].push(x, y, height, index, 0);
-    return height;
   }
 
   /**

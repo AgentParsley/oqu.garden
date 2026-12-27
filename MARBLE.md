@@ -109,10 +109,11 @@ floor cuts them.
 **Tapping** a container fills it, always level, in the same time whatever its size; tapping it again
 changes nothing. Every tap also makes a ripple, at the same speed as those that come by themselves
 (`ripples` in `world/day.js`). In the ocean it is pale, has the same random sizes and passes under
-islands. On marble, loose fragments included, it is blue, always the largest size, and ends at the
-shore. Ground ripples pass under structures. Basin ripples start as a border inside the water
-outline and spread at rim height. When another basin's water footprint encloses it, the ripple
-blends toward the pale ocean-ripple tone after crossing the rim, based on how opaque that water is.
+islands. On marble, loose fragments included, it is blue and always the largest size. It spreads
+in the sky over everything, including structures, shadows and water gaps between fragments.
+Basin ripples start as a border inside the water outline. When another basin's water footprint
+encloses it, the ripple blends further toward the pale ocean-ripple tone after crossing the rim,
+based on how opaque that water is.
 Tapping a solid pad inside a basin fills the basin around it; an inner basin
 fills separately, even when tapped on its rim.
 Dragging only ever moves the camera. The world keeps the default arrow cursor, even while dragging.
