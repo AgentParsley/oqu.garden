@@ -110,8 +110,9 @@ floor cuts them.
 changes nothing. Every tap also makes a ripple, at the same speed as those that come by themselves
 (`ripples` in `world/day.js`). In the ocean it is pale, has the same random sizes and passes under
 islands. On marble, loose fragments included, it is blue, always the largest size, and ends at the
-shore. Ground ripples pass under structures. Basin ripples start centered on the outer rim and
-spread at rim height; an inner basin's ripple lightens as it crosses the surrounding water.
+shore. Ground ripples pass under structures. Basin ripples start as a border inside the water
+outline and spread at rim height. When another basin's water footprint encloses it, the ripple
+blends toward the pale ocean-ripple tone after crossing the rim, based on how opaque that water is.
 Tapping a solid pad inside a basin fills the basin around it; an inner basin
 fills separately, even when tapped on its rim.
 Dragging only ever moves the camera. The world keeps the default arrow cursor, even while dragging.
@@ -149,6 +150,7 @@ an island stand on its surface. The types (`island`, `grass`, `engraving`, `basi
 defined, in `engine/features.js`.
 
 - A new island is one more `island` in `features`; the renderer needs no changes.
+- Authored and generated islands use the same rules. Keep engine behavior independent of Sanctuary's feature names and layout.
 - Island corners can carry a mark: `'knot'` ties the engraved border around a small diamond,
   `'eye'` adds a dot. Edges next to a marked corner should be at least 2 units long.
 - Outlines must not cross themselves.

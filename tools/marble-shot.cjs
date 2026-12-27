@@ -42,7 +42,7 @@ const shots = {
   full: { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(60); marble.invalidate()` },
   'cross-full': { size: [900, 900], look: `marble.scene.meadows[2].containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(60); ${at(11, 5, 52)}` },
   'heart-rim': { size: [700, 700], look: heartRipple(0) },
-  'heart-ripple': { size: [700, 700], look: heartRipple(0.34) },
+  'heart-ripple': { size: [700, 700], look: heartRipple(0.64) },
   'growing-1': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(0.5); marble.invalidate()` },
   'growing-2': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(1); marble.invalidate()` },
   'growing-3': { size: [1600, 1200], look: `marble.scene.containers.forEach(c => { c.filling = true; }); marble.water.update(60); marble.grass.update(2); marble.invalidate()` },

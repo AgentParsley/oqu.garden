@@ -89,7 +89,7 @@ const builders = {
     scene.surface('water', floor, z, 'water');
     const rim = scene.surface('solid', frame(outer, sizes.rim), top, 'marble');
     scene.containers.push({
-      node: scene.nodes.at(-1), outer, rim, depth: height - Math.min(heights.step, height / 2),
+      node: scene.nodes.at(-1), outer, inner, rim, depth: height - Math.min(heights.step, height / 2),
       filling: false, time: 0, rise: 0, opacity: 0, // See water.js.
     });
     scene.outline(outer, top);

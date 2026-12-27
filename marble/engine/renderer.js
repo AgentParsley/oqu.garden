@@ -11,6 +11,7 @@
 import { LISTS, VERTEX } from './scene.js';
 import { TONES } from './day.js';
 import { edges, toWorld } from './geometry.js';
+import { sizes } from './style.js';
 import { TILE } from '../generators/clouds.js';
 
 const STRIDE = VERTEX * 4;
@@ -69,9 +70,9 @@ const RING_FRAGMENT = `#version 300 es
     }
     if (inside) away = -away;
     float pixel = length(vec2(dFdx(vPoint.x), dFdy(vPoint.x)));
-    // A basin ring starts centered on its outline, then travels outward.
-    float outer = uCount > 1 ? uReach + STROKE / 2.0 : max(uReach, STROKE / 2.0);
-    float inner = uReach - (uCount > 1 ? STROKE / 2.0 : STROKE);
+    // At rest the basin stroke sits entirely inside the water outline.
+    float outer = uCount > 1 ? uReach : max(uReach, STROKE / 2.0);
+    float inner = uReach - STROKE;
     float opacity = clamp((outer - away) / pixel + 0.5, 0.0, 1.0) * uColor.a;
     if (uCount > 1 || inner > 0.0) opacity *= clamp((away - inner) / pixel + 0.5, 0.0, 1.0);
     color = vec4(uColor.rgb * opacity, opacity);
@@ -339,7 +340,8 @@ export class Renderer {
       gl.uniform4fv(ring.uEdges, edges(from).flatMap(box));
       gl.uniform1i(ring.uCount, from.length);
       gl.uniform1f(ring.uReach, reach);
-      const light = (surrounding?.opacity ?? 0) * 0.8 * Math.min(reach / 0.3, 1);
+      const overWater = Math.min(1, Math.max(0, (reach - sizes.rim) / 0.25));
+      const light = (surrounding?.opacity ?? 0) * 0.8 * overWater;
       const tint = color.slice(0, 3).map((c, i) => c + (crest[i] - c) * light);
       gl.uniform3f(ring.uMove, 0, 0, basin ? basin.rim + basin.node.lift : 0);
       gl.uniform4f(ring.uColor, ...tint, color[3] * opacity);

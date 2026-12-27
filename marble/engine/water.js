@@ -2,7 +2,7 @@
 // ripple is blue and ends at the shore. A container also fills with water, and its ripple has
 // its shape. No simulation: a container is always level.
 
-import { contains, distance } from './geometry.js';
+import { area, contains, containsOutline, distance } from './geometry.js';
 import { water as nature } from './style.js';
 
 const smooth = t => t * t * (3 - 2 * t);
@@ -32,7 +32,7 @@ export class Water {
     }
     if (basin) {
       basin.filling = true;
-      this.#spread(basin.outer, basin);
+      this.#spread(basin.inner, basin);
     } else {
       this.#spread([point]);
     }
@@ -47,7 +47,16 @@ export class Water {
     const island = this.islands.find(({ outline }) => contains(outline, from[0]));
     const size = island ? largest : smallest + (largest - smallest) * Math.random() ** 2;
     const top = 0.9 * Math.sqrt(size / largest);
-    const surrounding = basin && this.containers.findLast(({ node }) => basin.node.id.startsWith(`${node.id}/`));
+    // Use the nearest enclosing water footprint, even for independently generated basins.
+    let surrounding, smallestArea = Infinity;
+    if (basin) for (const candidate of this.containers) {
+      if (candidate === basin || !containsOutline(candidate.inner, basin.outer)) continue;
+      const size = area(candidate.inner);
+      if (size < smallestArea) {
+        surrounding = candidate;
+        smallestArea = size;
+      }
+    }
     this.rings.push({ from, island, basin, surrounding, wait: basin ? 0.06 : 0, end: size / 2, top, reach: 0, opacity: top });
   }
 
