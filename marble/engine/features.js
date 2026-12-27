@@ -72,22 +72,21 @@ const builders = {
 
   /**
    * A walled pool. Shape: `size` (square) or `outline`.
-   *   height  top of the wall
+   *   height  top of the wall above the floor, which sits at ground level
    *   fill    'grass' for a planter, which is bare until its fountain is full; otherwise it is empty and can be filled with water
    *   tabs    low buttresses outside, [x, y, width?][]
    *   pads    dry squares inside, [x, y][], level with the wall
-   * Its floor is two steps below the wall, so that of a low one is dug into the ground.
    */
   basin(scene, f, { at, z }) {
     const outer = wound(translate(f.outline ?? square([0, 0], f.size), at));
     const inner = inset(outer, sizes.rim);
-    const top = z + (f.height ?? heights.low);
+    const height = f.height ?? heights.low;
+    const top = z + height;
     const floor = triangulate(inner);
 
     list(f.tabs).forEach(([x, y, width = sizes.tab]) =>
       block(scene, translate(square([x, y], width), at), z + heights.low));
-    const bottom = top - 2 * heights.step;
-    scene.surface('floor', floor, bottom, 'basin');
+    scene.surface('floor', floor, z, 'basin');
     if (f.fill) {
       // Unfolds like all grass: each triangle by moving one end of a line that is there.
       const [first, second] = [floor.slice(0, 3), floor.slice(3, 6)];
@@ -96,12 +95,12 @@ const builders = {
       const shoots = scene.folded('floor', [
         { from: [first[0], first[1], first[1]], to: first, start: 0 },
         { from: [...shared, shared[0]], to: [...shared, tip], start: nature.triangle },
-      ], bottom, 'grass');
+      ], z, 'grass');
       scene.planters.push({ node: scene.nodes.at(-1), outer, inner, shoots });
     } else {
-      scene.surface('water', floor, bottom, 'water');
+      scene.surface('water', floor, z, 'water');
       scene.containers.push({
-        node: scene.nodes.at(-1), outer, inner, depth: heights.step,
+        node: scene.nodes.at(-1), outer, inner, depth: height - Math.min(heights.step, height / 2),
         filling: false, time: 0, rise: 0, opacity: 0, // See water.js.
       });
     }

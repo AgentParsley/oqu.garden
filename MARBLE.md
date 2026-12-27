@@ -98,10 +98,11 @@ under a bridge. A deliberate simplification.
 
 **Coplanar surfaces**: whatever comes later in the data lies on top.
 
-**Containers** start empty. Walls grow in steps of 0.375 (`heights.step`): a floor is two steps
-below its wall, and full water one step below, so higher basins hold higher water. Floors cut
-through whatever comes earlier in the data, so a low basin is dug into the ground and a basin can
-stand inside another. Tabs should end where the inside begins, or the floor cuts them.
+**Containers** start empty. Their grey floors are level with the island, not dug into it.
+Walls grow in steps of 0.375 (`heights.step`). Full water sits below the rim by half the wall
+height, up to one step, so low basins hold shallower water. Floors still draw over earlier
+features, so a basin can stand inside another. Tabs should end where the inside begins, or the
+floor cuts them.
 
 **Tapping** a container fills it, always level, in the same time whatever its size; tapping it again
 changes nothing. Every tap also makes a ripple, at the same speed as those that come by themselves
