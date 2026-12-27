@@ -17,7 +17,5 @@ html, body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  cursor: grab;
+  cursor: default;
 }
-
-#view:active { cursor: grabbing; }
