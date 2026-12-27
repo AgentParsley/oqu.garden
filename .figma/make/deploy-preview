@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+
+# This site has no compiler; stage only the published pages and assets.
+output=.figma-static-output
+rm -rf -- "$output"
+mkdir -- "$output"
+cp -R index.html style.css oqu.js favicon.ico img marble "$output/"
+exec figma make deploy-preview --build-dir "$output"
