@@ -73,9 +73,8 @@ const builders = {
   /**
    * A walled pool. Shape: `size` (square) or `outline`.
    *   height  top of the wall above the floor, which sits at ground level
-   *   fill    'grass' for a planter, which is bare until its fountain is full; otherwise it is empty and can be filled with water
    *   tabs    low buttresses outside, [x, y, width?][]
-   *   pads    dry squares inside, [x, y][], level with the wall
+   *   pads    solid squares inside, [x, y, width?, height?][]; defaults to width 1 and rim height
    */
   basin(scene, f, { at, z }) {
     const outer = wound(translate(f.outline ?? square([0, 0], f.size), at));
@@ -87,27 +86,16 @@ const builders = {
     list(f.tabs).forEach(([x, y, width = sizes.tab]) =>
       block(scene, translate(square([x, y], width), at), z + heights.low));
     scene.surface('floor', floor, z, 'basin');
-    if (f.fill) {
-      // Unfolds like all grass: each triangle by moving one end of a line that is there.
-      const [first, second] = [floor.slice(0, 3), floor.slice(3, 6)];
-      const shared = second.filter(p => first.includes(p));
-      const tip = second.find(p => !first.includes(p));
-      const shoots = scene.folded('floor', [
-        { from: [first[0], first[1], first[1]], to: first, start: 0 },
-        { from: [...shared, shared[0]], to: [...shared, tip], start: nature.triangle },
-      ], z, 'grass');
-      scene.planters.push({ node: scene.nodes.at(-1), outer, inner, shoots });
-    } else {
-      scene.surface('water', floor, z, 'water');
-      scene.containers.push({
-        node: scene.nodes.at(-1), outer, inner, depth: height - Math.min(heights.step, height / 2),
-        filling: false, time: 0, rise: 0, opacity: 0, // See water.js.
-      });
-    }
+    scene.surface('water', floor, z, 'water');
+    scene.containers.push({
+      node: scene.nodes.at(-1), outer, inner, depth: height - Math.min(heights.step, height / 2),
+      filling: false, time: 0, rise: 0, opacity: 0, // See water.js.
+    });
     scene.surface('solid', frame(outer, sizes.rim), top, 'marble');
     scene.outline(outer, top);
     scene.outline(inner, top);
-    list(f.pads).forEach(p => block(scene, translate(square(p, f.padSize ?? 1), at), top));
+    list(f.pads).forEach(([x, y, width = 1, padHeight = height]) =>
+      block(scene, square([x + at[0], y + at[1]], width), z + padHeight));
   },
 
   /** Loose marble squares in the ocean: [x, y, width][]. Wide ones are engraved. */
@@ -162,15 +150,14 @@ const builders = {
 
 /**
  * Grass around a fountain, which grows once the fountain is full:
- *   around  ids of its basins, on the same island. Every container among them has to be full, and
- *           grass appears in its planters first
+ *   around  ids of its basins, on the same island. Every one has to be full.
  *   reach   see `grass` in style.js
  * Its shape is random, new on every visit.
  */
 function grass(scene, f, { z, id, island }) {
   const beds = f.around.map(name => {
     const path = `${island.id}/${name}`;
-    const bed = [...scene.containers, ...scene.planters].find(({ node }) => node.id === path);
+    const bed = scene.containers.find(({ node }) => node.id === path);
     if (!bed) throw new Error(`No basin "${path}" for "${id}"`);
     return bed;
   });
@@ -183,9 +170,8 @@ function grass(scene, f, { z, id, island }) {
     allowed: p => contains(island.inner, p) || distance(p, island.inner) < 1e-6, // It may touch the border.
     time: nature,
   });
-  const shoots = beds.flatMap(bed => bed.shoots ?? []);
-  scene.meadows.push({ containers: beds.filter(bed => scene.containers.includes(bed)), shoots, time: 0 });
-
+  const shoots = [];
+  scene.meadows.push({ containers: beds, shoots, time: 0 });
   scene.node(id, () => shoots.push(...scene.folded('ground', triangles.map(({ points: [p, q, tip], from, start }) =>
     ({ from: [p, q, from], to: [p, q, tip], start })), z, 'grass')));
 

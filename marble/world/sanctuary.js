@@ -56,7 +56,7 @@ export default {
         pool('east', [-5, -5]),
         pool('south', [-5, 1]),
         ...[[-14, -8], [-8, -2]].map((at, i) => ({
-          type: 'basin', id: `fountain-planter-${i + 1}`, at, size: 2, height: 0.75, fill: 'grass',
+          type: 'basin', id: `fountain-upper-basin-${i + 1}`, at, size: 2, height: 0.75,
           tabs: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * 1.0625, y * 1.0625, 0.875]),
         })),
         {
@@ -90,11 +90,7 @@ export default {
             [0.5, 2.5], [-0.5, 2.5], [-0.5, 3.5], [-3.5, 3.5], [-3.5, 0.5], [-2.5, 0.5],
             [-2.5, -0.5], [-3.5, -0.5],
           ],
-          pads: [[-2, -2], [2, -2], [2, 2], [-2, 2]],
-        },
-        {
-          type: 'basin', id: 'fountain-cross-heart', at: [11, 5], size: 2.5, height: 0.75,
-          fill: 'grass',
+          pads: [[-2, -2], [2, -2], [2, 2], [-2, 2], [0, 0, 2.5, 1.125]],
         },
 
         // ── Corner well ─────────────────────────────────────────────────────
@@ -108,7 +104,7 @@ export default {
         {
           type: 'grass', id: 'upper-meadow',
           around: [
-            'fountain-great', 'fountain-planter-1', 'fountain-planter-2', 'fountain-north',
+            'fountain-great', 'fountain-upper-basin-1', 'fountain-upper-basin-2', 'fountain-north',
             'fountain-north-west', 'fountain-north-east', 'fountain-west', 'fountain-east',
             'fountain-south',
           ],
@@ -120,7 +116,7 @@ export default {
         {
           type: 'grass', id: 'cross-meadow',
           around: [
-            'fountain-cross', 'fountain-cross-heart', 'fountain-cross-north',
+            'fountain-cross', 'fountain-cross-north',
             'fountain-cross-south', 'fountain-cross-west', 'fountain-cross-east',
           ],
         },

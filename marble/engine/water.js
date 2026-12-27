@@ -8,10 +8,9 @@ import { water as nature } from './style.js';
 const smooth = t => t * t * (3 - 2 * t);
 
 export class Water {
-  /** `scene`: its `containers`, `planters` and `islands`. `ripples`: their settings in world/day.js. */
-  constructor({ containers, planters, islands }, ripples) {
+  /** `scene`: its `containers` and `islands`. `ripples`: their settings in world/day.js. */
+  constructor({ containers, islands }, ripples) {
     this.containers = containers;
-    this.planters = planters;
     this.islands = islands;
     this.ripples = ripples;
     // { from: outline, island: undefined in the ocean, reach, end, top, opacity }
@@ -20,8 +19,6 @@ export class Water {
 
   /** `slack` is how far beside a container still counts, in world units. */
   tap(point, slack) {
-    // Planters first: they can stand inside a container, or right beside one.
-    if (this.planters.some(({ outer }) => contains(outer, point))) return this.#spread([point]);
     const far = ({ inner, outer }) =>
       contains(inner, point) ? -1 : contains(outer, point) ? 0 : distance(point, outer);
     const [closest] = this.containers.map(container => ({ container, away: far(container) }))

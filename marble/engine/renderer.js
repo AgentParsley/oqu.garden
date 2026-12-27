@@ -10,7 +10,7 @@
 
 import { LISTS, VERTEX } from './scene.js';
 import { TONES } from './day.js';
-import { contains, edges, toWorld } from './geometry.js';
+import { edges, toWorld } from './geometry.js';
 import { TILE } from '../generators/clouds.js';
 
 const STRIDE = VERTEX * 4;
@@ -259,7 +259,7 @@ export class Renderer {
 
     // What stands on the ground also covers the rings.
     this.#use(this.surface, view);
-    this.#drawStructures(rings, view, tones.water);
+    this.#drawStructures();
 
     // Mark shadowed samples.
     gl.enable(gl.STENCIL_TEST);
@@ -307,8 +307,7 @@ export class Renderer {
     this.gl.uniform4f(program.uView, ...view);
   }
 
-  /** `within`: a square to stay in, otherwise the island of each ring. */
-  #drawRings(rings, view, color, within) {
+  #drawRings(rings, view, color) {
     if (!rings.length) return;
     const { gl, ring } = this;
     this.#use(ring, view);
@@ -319,7 +318,7 @@ export class Renderer {
     for (const { from, island, reach, opacity } of rings) {
       const margin = reach + 1, [x0, y0, x1, y1] = box(from);
       // Ends at the edge of its island, so that it stays on one fragment.
-      const [left, top, right, bottom] = within || island ? box(within ?? island.outline) : [-1e6, -1e6, 1e6, 1e6];
+      const [left, top, right, bottom] = island ? box(island.outline) : [-1e6, -1e6, 1e6, 1e6];
       gl.uniform4f(ring.uArea, Math.max(x0 - margin, left), Math.max(y0 - margin, top),
         Math.min(x1 + margin, right), Math.min(y1 + margin, bottom));
       gl.uniform4fv(ring.uEdges, edges(from).flatMap(box));
@@ -331,8 +330,8 @@ export class Renderer {
   }
 
   /** Everything that stands on the ground, in data order because each floor cuts through what is there. */
-  #drawStructures(rings, view, blue) {
-    const { gl, scene: { nodes, containers, planters }, surface } = this;
+  #drawStructures() {
+    const { gl, scene: { nodes, containers }, surface } = this;
     const hasFloor = ({ ranges: { floor: [from, to] } }) => to > from;
     let start = 0;
     while (start < nodes.length) {
@@ -342,17 +341,6 @@ export class Renderer {
       gl.depthFunc(gl.ALWAYS);
       this.#draw('floor', surface, group);
       gl.depthFunc(gl.GREATER);
-      const planter = planters.find(({ node }) => node === first);
-      if (planter && rings.length) {
-        gl.disable(gl.DEPTH_TEST);
-        gl.enable(gl.BLEND);
-        // Those of a container only go outwards, not to a planter inside it.
-        const near = rings.filter(({ island, from }) => island && !contains(from, planter.inner[0]));
-        this.#drawRings(near, view, blue, planter.inner);
-        gl.disable(gl.BLEND);
-        gl.enable(gl.DEPTH_TEST);
-        this.#use(surface, view);
-      }
       this.#draw('solid', surface, group);
       const water = containers.find(({ node, rise }) => node === first && rise > 0);
       if (water) {
