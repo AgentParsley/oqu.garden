@@ -110,7 +110,7 @@ islands. On marble, loose fragments included, it is blue, always the largest siz
 structures and ends at the shore. It starts as a point, or with the outer shape of the container
 that was tapped. Planters are ground, not containers: ripples show on their grass, and one inside a
 container does not fill it.
-Dragging only ever moves the camera.
+Dragging only ever moves the camera. The world keeps the default arrow cursor, even while dragging.
 
 **Grass** grows from a fountain once *all* of its containers are full; the basins of each are listed in
 `around` in the data. Its planters turn green first. Then lines on its edge push points
